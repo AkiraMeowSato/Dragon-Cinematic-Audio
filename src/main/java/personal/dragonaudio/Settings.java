@@ -1,0 +1,66 @@
+package personal.dragonaudio;
+
+import com.google.gson.*;
+import java.io.*;
+import java.nio.file.*;
+import java.util.*;
+
+final class Settings {
+    static final Gson JSON = new GsonBuilder().setPrettyPrinting().create();
+    static final Map<String,Double> DEFAULTS = new LinkedHashMap<>();
+    static {
+        for (String key : ("master intensity wind fast_wind dive whistle wingbeats maneuvers environment voices voice_frequency social_frequency social_intensity impact explosion music_volume music_frequency").split(" ")) DEFAULTS.put(key, 1.0);
+        DEFAULTS.put("max_conversations",2.0); DEFAULTS.put("crossfade_seconds",4.0);
+        DEFAULTS.put("music_gap_seconds",80.0); DEFAULTS.put("reunion_cooldown_minutes",30.0);
+        for (String key : ("enabled environmental_wind emotions player_voices conversations plasma fire electrical abilities music autoplay contextual reunion shuffle now_playing attack_charge_bar ability_cooldown_timer").split(" ")) DEFAULTS.put(key,1.0);
+        for (String key : List.of("repeat","performance","debug")) DEFAULTS.put(key,0.0);
+    }
+    Map<String,Double> values = new HashMap<>();
+    String preset = "Cinematic HTTYD", reunionTitle = "For the Dancing and the Dreaming";
+    static Settings load(Path file,List<String> issues)throws IOException {
+        try{
+            Settings settings=JSON.fromJson(Files.readString(file),Settings.class);
+            if(settings!=null)return settings.repair();
+        }catch(com.google.gson.JsonParseException ignored){}
+        Path backup=Files.createTempFile(file.getParent(),"settings-invalid-",".json");
+        Files.copy(file,backup,StandardCopyOption.REPLACE_EXISTING);
+        issues.add("Could not read settings.json. Using defaults. Original saved as "+backup.getFileName()+".");
+        return new Settings();
+    }
+    Settings repair() {
+        if (values==null) values=new HashMap<>();
+        values.values().removeIf(Objects::isNull);
+        if(preset==null || preset.isBlank()) preset="Cinematic HTTYD";
+        if(reunionTitle==null || reunionTitle.isBlank()) reunionTitle="For the Dancing and the Dreaming";
+        return this;
+    }
+    double get(String k) {
+        double v=values.getOrDefault(k, DEFAULTS.getOrDefault(k,1.0));
+        return Double.isFinite(v) ? Math.clamp(v,0,limit(k)) : DEFAULTS.getOrDefault(k,1.0);
+    }
+    static int limit(String k) { return switch(k) {
+        case "max_conversations" -> 4; case "crossfade_seconds" -> 12; case "music_gap_seconds" -> 600;
+        case "reunion_cooldown_minutes" -> 180; default -> 1;
+    }; }
+    boolean on(String k) {return get(k)>0.5;}
+    void toggle(String k) {values.put(k,on(k)?0.0:1.0);}
+    void preset(String name) {
+        preset=name;
+        for(String k:List.of("intensity","social_frequency","voices","wind","dive","whistle","music_frequency","performance","max_conversations")) values.remove(k);
+        switch(name) {
+            case "Movie Authentic" -> {values.put("intensity",0.75);values.put("social_frequency",0.35);}
+            case "Peaceful Sanctuary" -> {values.put("wind",0.55);values.put("dive",0.55);values.put("music_frequency",0.65);}
+            case "Epic Flying" -> {values.put("social_frequency",0.5);values.put("voices",0.72);}
+            case "Performance" -> {values.put("performance",1.0);values.put("max_conversations",1.0);}
+        }
+    }
+    static void atomic(Path file,String text) throws IOException {
+        Files.createDirectories(file.getParent());
+        Path tmp=Files.createTempFile(file.getParent(),"save-", ".tmp");
+        try {
+            Files.writeString(tmp,text);
+            try { Files.move(tmp,file,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING); }
+            catch(AtomicMoveNotSupportedException e) {Files.move(tmp,file,StandardCopyOption.REPLACE_EXISTING);}
+        } finally {Files.deleteIfExists(tmp);}
+    }
+}
