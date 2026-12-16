@@ -1,0 +1,17 @@
+{
+  "key.categories.dragon_cinematic_audio": "Dragon Cinematic Audio",
+  "key.dca.player": "Open soundtrack and audio settings",
+  "key.dca.reunion": "Play selected reunion song",
+  "key.dca.pause": "Pause or resume soundtrack",
+  "key.dca.next": "Next track",
+  "key.dca.previous": "Previous track",
+  "key.dca.debug": "Toggle dragon audio diagnostics",
+  "hud.dragon_cinematic_audio.plasma_charge": "Plasma charge",
+  "hud.dragon_cinematic_audio.attack_charge": "Attack charge",
+  "hud.dragon_cinematic_audio.full_charge": "Full charge",
+  "hud.dragon_cinematic_audio.cooldown.estimate": "Cooldown estimate: %s s",
+  "hud.dragon_cinematic_audio.cooldown.waiting": "Waiting for server",
+  "hud.dragon_cinematic_audio.cooldown.unconfirmed": "Unconfirmed",
+  "hud.dragon_cinematic_audio.cooldown.active": "Ability active",
+  "hud.dragon_cinematic_audio.cooldown.ended": "Cooldown ended"
+}

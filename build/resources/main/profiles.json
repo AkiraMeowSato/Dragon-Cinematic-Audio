@@ -1,0 +1,211 @@
+{
+  "nightfury": {
+    "folder": "night_fury",
+    "attack": "fury_bolt",
+    "sounds": {
+      "idle": "bookofdragons:nightfury_idle",
+      "asleep": "bookofdragons:nightfury_sleep",
+      "hurt": "bookofdragons:nightfury_hurt",
+      "death": "bookofdragons:nightfury_death",
+      "roar": "bookofdragons:nightfury_roar",
+      "growl": "bookofdragons:nightfury_growl",
+      "pet": "bookofdragons:nightfury_pet",
+      "flap": "bookofdragons:medium_flap",
+      "bite": "bookofdragons:light_bite",
+      "charge": "minecraft:entity.guardian.attack",
+      "shoot": "bookofdragons:nightfury_fire",
+      "blast": "minecraft:entity.dragon_fireball.explode",
+      "dive_start": "bookofdragons:nightfury_dive_start",
+      "dive_loop": "dragon_cinematic_audio:dive/night_fury_loop",
+      "dive_end": "dragon_cinematic_audio:dive/night_fury_pullout"
+    }
+  },
+  "deadlynadder": {
+    "folder": "deadly_nadder",
+    "attack": "precise_beam",
+    "sounds": {
+      "dive_loop": "dragon_cinematic_audio:dive/deadly_nadder_loop",
+      "dive_end": "dragon_cinematic_audio:dive/deadly_nadder_pullout",
+      "idle": "bookofdragons:deadlynadder_idle",
+      "asleep": "minecraft:entity.parrot.ambient",
+      "hurt": "bookofdragons:deadlynadder_hurt",
+      "death": "minecraft:entity.parrot.death",
+      "roar": "bookofdragons:deadlynadder_roar",
+      "growl": "bookofdragons:deadlynadder_growl",
+      "curious": "bookofdragons:deadlynadder_curious",
+      "flap": "bookofdragons:medium_flap",
+      "bite": "bookofdragons:light_bite",
+      "shoot": "minecraft:entity.blaze.shoot"
+    }
+  },
+  "monstrousnightmare": {
+    "folder": "monstrous_nightmare",
+    "attack": "standard_flame",
+    "sounds": {
+      "dive_loop": "dragon_cinematic_audio:dive/monstrous_nightmare_loop",
+      "dive_end": "dragon_cinematic_audio:dive/monstrous_nightmare_pullout",
+      "idle": "bookofdragons:monstrousnightmare_idle",
+      "idle_settled": "bookofdragons:monstrousnightmare_passive",
+      "asleep": "bookofdragons:monstrousnightmare_sleep",
+      "hurt": "bookofdragons:monstrousnightmare_hurt",
+      "death": "bookofdragons:monstrousnightmare_death",
+      "roar": "bookofdragons:monstrousnightmare_roar",
+      "growl": "bookofdragons:monstrousnightmare_growl",
+      "curious": "bookofdragons:monstrousnightmare_curious",
+      "friendly": "bookofdragons:monstrousnightmare_friendly",
+      "wary_fight": "bookofdragons:monstrousnightmare_wary_fight",
+      "wary_flee": "bookofdragons:monstrousnightmare_wary_flee",
+      "pet": "bookofdragons:monstrousnightmare_pet",
+      "buck": "bookofdragons:monstrousnightmare_buck",
+      "ability_start": "bookofdragons:monstrousnightmare_ability_start",
+      "ability_loop": "bookofdragons:monstrousnightmare_ability_loop",
+      "ability_end": "bookofdragons:monstrousnightmare_ability_end",
+      "flap": "bookofdragons:large_flap",
+      "bite": "bookofdragons:heavy_bite",
+      "shoot": "minecraft:item.firecharge.use",
+      "breath_start": "bookofdragons:monstrousnightmare_breath_start",
+      "breath_loop": "bookofdragons:monstrousnightmare_breath_loop",
+      "breath_end": "bookofdragons:monstrousnightmare_breath_end"
+    }
+  },
+  "gronckle": {
+    "folder": "gronckle",
+    "attack": "magmaball",
+    "sounds": {
+      "dive_loop": "dragon_cinematic_audio:dive/gronckle_loop",
+      "dive_end": "dragon_cinematic_audio:dive/gronckle_pullout",
+      "idle": "bookofdragons:gronckle_idle",
+      "asleep": "minecraft:entity.polar_bear.ambient",
+      "hurt": "minecraft:entity.polar_bear.hurt",
+      "death": "minecraft:entity.polar_bear.death",
+      "roar": "minecraft:entity.polar_bear.warning",
+      "flap": "bookofdragons:large_flap",
+      "bite": "bookofdragons:heavy_bite",
+      "charge": "minecraft:block.furnace.fire_crackle",
+      "shoot": "bookofdragons:gronckle_fire",
+      "blast": "minecraft:entity.dragon_fireball.explode"
+    }
+  },
+  "hideous_zippleback": {
+    "folder": "hideous_zippleback",
+    "attack": "gas_breath",
+    "sounds": {
+      "dive_loop": "dragon_cinematic_audio:dive/hideous_zippleback_loop",
+      "dive_end": "dragon_cinematic_audio:dive/hideous_zippleback_pullout",
+      "idle": "bookofdragons:hideouszippleback_idle",
+      "asleep": "bookofdragons:hideouszippleback_sleep",
+      "hurt": "bookofdragons:hideouszippleback_hurt",
+      "death": "bookofdragons:hideouszippleback_death",
+      "roar": "bookofdragons:hideouszippleback_roar",
+      "ignition": "bookofdragons:hideouszippleback_ignition",
+      "flap": "bookofdragons:medium_flap",
+      "bite": "bookofdragons:heavy_bite",
+      "shoot": "minecraft:block.campfire.crackle",
+      "breath_start": "bookofdragons:hideouszippleback_breath_start",
+      "breath_loop": "bookofdragons:hideouszippleback_breath_loop",
+      "breath_end": "bookofdragons:hideouszippleback_breath_end",
+      "friendly": "bookofdragons:hideouszippleback_approachable",
+      "pet": "bookofdragons:hideouszippleback_pet",
+      "wary_fight": "bookofdragons:hideouszippleback_wary_fight",
+      "wary_flee": "bookofdragons:hideouszippleback_wary_flee"
+    }
+  },
+  "skrill": {
+    "folder": "skrill",
+    "attack": "lightning_beam",
+    "sounds": {
+      "dive_loop": "dragon_cinematic_audio:dive/skrill_loop",
+      "dive_end": "dragon_cinematic_audio:dive/skrill_pullout",
+      "idle": "minecraft:entity.polar_bear.ambient",
+      "asleep": "minecraft:block.beacon.ambient",
+      "hurt": "minecraft:entity.polar_bear.hurt",
+      "death": "minecraft:entity.polar_bear.death",
+      "roar": "minecraft:entity.polar_bear.warning",
+      "flap": "bookofdragons:medium_flap",
+      "bite": "minecraft:item.trident.hit",
+      "shoot": "bookofdragons:skrill_fire"
+    }
+  },
+  "whispering_death": {
+    "folder": "whispering_death",
+    "attack": "whispering_fire",
+    "sounds": {
+      "dive_loop": "dragon_cinematic_audio:dive/whispering_death_loop",
+      "dive_end": "dragon_cinematic_audio:dive/whispering_death_pullout",
+      "idle": "bookofdragons:whisperingdeath_idle",
+      "growl": "bookofdragons:whisperingdeath_growl",
+      "asleep": "bookofdragons:whisperingdeath_sleep",
+      "hurt": "bookofdragons:whisperingdeath_hurt",
+      "death": "bookofdragons:whisperingdeath_death",
+      "roar": "bookofdragons:whisperingdeath_roar",
+      "flap": "bookofdragons:medium_flap",
+      "bite": "bookofdragons:heavy_bite",
+      "shoot": "minecraft:item.firecharge.use",
+      "friendly": "bookofdragons:whisperingdeath_approachable",
+      "pet": "bookofdragons:whisperingdeath_pet",
+      "wary_flee": "bookofdragons:whisperingdeath_wary_flee"
+    }
+  },
+  "terrible_terror": {
+    "folder": "terrible_terror",
+    "attack": "terror_flame",
+    "sounds": {
+      "dive_loop": "dragon_cinematic_audio:dive/terrible_terror_loop",
+      "dive_end": "dragon_cinematic_audio:dive/terrible_terror_pullout",
+      "idle": "bookofdragons:terribleterror_idle",
+      "asleep": "bookofdragons:terribleterror_sleep",
+      "hurt": "bookofdragons:terribleterror_hurt",
+      "death": "bookofdragons:terribleterror_hurt",
+      "roar": "bookofdragons:terribleterror_wary_fight",
+      "wary_fight": "bookofdragons:terribleterror_wary_fight",
+      "wary_flee": "bookofdragons:terribleterror_wary_flee",
+      "flap": "bookofdragons:small_flap",
+      "bite": "bookofdragons:light_bite",
+      "shoot": "minecraft:item.firecharge.use"
+    }
+  },
+  "hobgobbler": {
+    "folder": "hobgobbler",
+    "attack": "flaming_drool",
+    "sounds": {
+      "dive_loop": "dragon_cinematic_audio:dive/hobgobbler_loop",
+      "dive_end": "dragon_cinematic_audio:dive/hobgobbler_pullout",
+      "idle": "bookofdragons:hobgobbler_idle",
+      "idle_settled": "bookofdragons:hobgobbler_curious",
+      "curious": "bookofdragons:hobgobbler_curious",
+      "friendly": "bookofdragons:hobgobbler_curious",
+      "pet": "bookofdragons:hobgobbler_curious",
+      "growl": "bookofdragons:hobgobbler_growl",
+      "asleep": "bookofdragons:hobgobbler_sleep",
+      "hurt": "bookofdragons:hobgobbler_hurt",
+      "death": "bookofdragons:hobgobbler_death",
+      "roar": "bookofdragons:hobgobbler_roar",
+      "wary_fight": "bookofdragons:hobgobbler_fight",
+      "wary_flee": "bookofdragons:hobgobbler_wary",
+      "charge": "bookofdragons:hobgobbler_intimidation",
+      "shoot": "bookofdragons:hobgobbler_growl",
+      "flap": "bookofdragons:small_flap",
+      "bite": "bookofdragons:light_bite"
+    }
+  },
+  "speed_stinger": {
+    "folder": "speed_stinger",
+    "attack": "melee_only",
+    "sounds": {
+      "dive_loop": "dragon_cinematic_audio:dive/speed_stinger_loop",
+      "dive_end": "dragon_cinematic_audio:dive/speed_stinger_pullout",
+      "idle": "bookofdragons:speedstinger_idle",
+      "asleep": "minecraft:entity.spider.ambient",
+      "hurt": "bookofdragons:speedstinger_hurt",
+      "roar": "bookofdragons:speedstinger_roar",
+      "call": "bookofdragons:speedstinger_call",
+      "bite": "bookofdragons:light_bite",
+      "death": "bookofdragons:speedstinger_death",
+      "growl": "bookofdragons:speedstinger_growl",
+      "pet": "bookofdragons:speedstinger_pet",
+      "friendly": "bookofdragons:speedstinger_approachable",
+      "wary_flee": "bookofdragons:speedstinger_wary_flee",
+      "sting": "bookofdragons:speedstinger_sting"
+    }
+  }
+}
