@@ -1,0 +1,32 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.148'
+}
+version = '1.4.3'
+group = 'personal.dragonaudio'
+base.archivesName = 'dragon-cinematic-audio'
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+neoForge {
+    version = '21.1.264'
+    runs { client { client() } }
+    mods { dragon_cinematic_audio { sourceSet sourceSets.main } }
+}
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+tasks.register('regression', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'personal.dragonaudio.Regression'
+}
+check.dependsOn regression
+
+def installedMods = providers.gradleProperty('modsDir').orElse(
+    providers.environmentVariable('APPDATA').map { it + '/ModrinthApp/profiles/BOOK OF DRAGONS/mods' })
+dependencies {
+    compileOnly fileTree(dir: installedMods.get(), include: ['bookofdragons-*.jar','faunaengine-*.jar'])
+    runtimeOnly fileTree(dir: installedMods.get(), include: ['bookofdragons-*.jar','faunaengine-*.jar'])
+}
+repositories { mavenCentral() }
+dependencies { testRuntimeOnly 'com.google.code.gson:gson:2.10.1' }
+tasks.named('test') { dependsOn regression; failOnNoDiscoveredTests = false }
+
+tasks.named('jar') { from('LICENSE', 'THIRD-PARTY-NOTICES.md', 'README.md', 'CHANGELOG.md') }
