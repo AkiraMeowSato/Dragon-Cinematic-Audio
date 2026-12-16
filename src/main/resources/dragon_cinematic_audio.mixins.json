@@ -1,0 +1,16 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "personal.dragonaudio.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "ParticleHook",
+    "ExpressionHook","FollowingVoiceAccess",
+    "AbilityRequestHook",
+    "AbilityNoticeHook", "RiderDiveHook"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
+
