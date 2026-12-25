@@ -1,0 +1,66 @@
+buildscript { repositories { maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }; maven { url = 'https://maven.minecraftforge.net/' }; mavenCentral() }; dependencies { classpath 'org.spongepowered:mixingradle:0.7.38' } }
+plugins {
+    id 'java'
+    id 'net.minecraftforge.gradle' version '6.0.50'
+    id 'com.gradleup.shadow' version '8.3.6'
+}
+apply plugin: 'org.spongepowered.mixin'
+
+version = '1.6.0'
+group = 'personal.dragonaudio'
+base.archivesName = 'dragon-cinematic-audio-forge-1.20.1'
+java { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8'; options.release = 17 }
+
+minecraft {
+    mappings channel: 'official', version: '1.20.1'
+    runs {
+        client {
+            workingDirectory file('run')
+            if (project.hasProperty('testServer')) args '--quickPlayMultiplayer', project.property('testServer')
+            mods { dragon_cinematic_audio { source sourceSets.main } }
+        }
+    }
+}
+repositories {
+    mavenCentral()
+    maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }
+    maven { url = 'https://cursemaven.com'; content { includeGroup 'curse.maven' } }
+}
+configurations {
+    bundled { transitive = false }
+    implementation.extendsFrom bundled
+}
+dependencies {
+    bundled 'javazoom:jlayer:1.0.1'
+    minecraft 'net.minecraftforge:forge:1.20.1-47.4.28'
+    implementation fg.deobf('curse.maven:book-of-dragons-1413424:9692305')
+    implementation fg.deobf('curse.maven:fauna-engine-1766276:9692279')
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+}
+mixin {
+    add sourceSets.main, 'dragon_cinematic_audio.refmap.json'
+    config 'dragon_cinematic_audio.mixins.json'
+}
+tasks.named('processResources') {
+    from('../src/main/resources') { include 'assets/**', 'profiles.json', 'dragon-audio-icon.png' }
+}
+tasks.named('jar') { archiveClassifier = 'slim' }
+// The MP3 decoder moves to its own package so it cannot clash with another mod's copy.
+tasks.named('shadowJar') {
+    archiveClassifier = ''
+    configurations = [project.configurations.bundled]
+    relocate 'javazoom', 'personal.dragonaudio.javazoom'
+    exclude 'META-INF/maven/**'
+    manifest { attributes 'MixinConfigs': 'dragon_cinematic_audio.mixins.json' }
+    from('../LICENSE','../LICENSE-JLAYER-LGPL-2.1.txt','../IMPORTING.md','../THIRD-PARTY-NOTICES.md','README.md','CHANGELOG.md')
+    finalizedBy 'reobfShadowJar'
+}
+reobf { shadowJar {} }
+tasks.named('assemble') { dependsOn 'shadowJar' }
+tasks.register('regression', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'personal.dragonaudio.Regression'
+}
+check.dependsOn regression

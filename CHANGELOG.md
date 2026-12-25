@@ -1,0 +1,81 @@
+# Changelog
+
+## 1.6.0
+
+### New
+- Every kind of biome has its own sounds. Forests have rustling leaves, songbirds, cuckoos and woodpeckers. Jungles have tropical birds and insects. Swamps have frogs. Deserts have hawks and blowing sand. Rivers, snow, savannas, badlands, coasts and oceans are different again. Modded biomes use the closest match.
+- Height matters. Birds and leaves fade as you climb, ravens and eagles take over on mountains, and high in the sky there is only wind and the odd distant dragon.
+- Caves have dripping water, bats and deep rumbles that change with depth. Lush caves, dripstone caves and the deep dark each sound different.
+- Owls, wolves, crickets and frogs come out at night. Birds are busiest at dawn, rain hushes them, and animals go quiet during a fight.
+- 17 new original songs cover exploring, flying, taking off, flying fast, flying high, battle, low health, bonding, resting, talking, night and caves.
+- Night and Caves are new moments you can choose for your own songs.
+- Choose a song opens a searchable list.
+- New sliders for Insects and Cave sounds, and a switch to mix the built-in songs with yours.
+
+### Changed
+- Nature sounds now follow the game's Ambient/Environment volume.
+- The download is larger, about 19 MB, because of the new songs.
+
+## 1.5.0
+
+### New
+- Every dragon has its own voice. There are six types (Classic, Deep, Bright, Husky, Gentle and Keen), plus small differences between individuals. A dragon keeps its voice for life, and other players with this version hear the same one. Adjust or turn it off with Voice variety.
+- Mountains have wind, gusts, ravens, eagles and songbirds. Coasts have surf and gulls. Now and then a dragon calls far away. Each has its own volume under Settings, Ambience.
+- A Dragons screen swaps any call for another installed sound, one of your own files, another dragon's whole voice, or silence.
+- Dragons that use vanilla sounds can be changed without changing the vanilla animal.
+
+### Easier importing
+- Add songs with a file window, or drop files and whole folders. Songs play without any setup.
+- MP3 and OGG no longer need FFmpeg.
+- Choose when a song plays from a plain list instead of typing an event name.
+- Files dropped during an import wait their turn instead of being refused.
+
+### Faster
+- Unchanged recordings are no longer read again each time the game starts.
+- Several songs convert at once, and unused converted copies are cleared after a week.
+- Dragons away from water do less work each tick.
+
+### Fixed
+- Custom flight and plasma sounds no longer get stuck on the defaults, and new choices apply during the current flight.
+- Wingbeats no longer play while a nearby dragon glides.
+- Dive and pullout sounds are redone for every flying dragon, with a gentler rise in pitch.
+
+## 1.4.3
+
+- Give sustained dives and pullouts distinct sounds by species, both from the saddle and when a nearby dragon dives past. Personal species-specific imports still take priority.
+
+## 1.4.2
+
+- Silence wingbeat effects during coasting and remove timer-generated flaps. Preserve powered-flight sounds.
+- Add a HUD tab with separate switches for the charge bar, cooldown timer, track title and debug overlay.
+
+- Continue importing valid recordings when a dropped file fails.
+- Recover from damaged settings, mappings and audio cache files. Report edits that fail without hiding other recordings from the same file.
+- Refresh the library after scans and keep title-screen playback, track history and rapid skipping responsive.
+
+## 1.4.1
+
+Suppresses wingbeats during glides, fixes Previous with an idle soundtrack, hardens the Mods-menu configuration screen, and groups missing FFmpeg errors. Unedited PCM WAV imports can use the Java audio decoder.
+
+## 1.4.0
+
+Adds saddle and passing wingbeats, animated wingtip spray, species-specific conversation phrases across moods, distance-delayed plasma impacts and a quieter landing near sleeping dragons. Includes a new mod-list icon.
+
+## 1.3.0
+
+Fast passes change pitch as dragons approach and recede. Water wakes trail the dragon. Plasma impacts layer a crack over a surface-specific tail. Nearby obstacles soften calls and enclosed roars reflect briefly. Music dips for close passes, launches and roars, and holds off near sleeping dragons. Adds ten original synthesized sounds.
+
+## 1.2.0
+
+Adds a layered water wake, a sustained-dive threshold and a smoother dive release. Plasma buildup now follows the attack charge clock. The charge meter sits below the crosshair, and the secondary timer includes a remaining-cooldown strip.
+
+## 1.1.0
+
+First public release. Includes three original contextual themes, fallback dragon calls and dive cues, local soundtrack imports, cinematic flight, sleep, water skimming, combat effects, dragon conversations and both rider HUD indicators. Adds release metadata, installation instructions and licensing notices.
+
+## Open-source release
+
+- License the original project source, documentation, generated audio, and project icon under the MIT License.
+- Add source build steps, dependency details, and contribution information to the README.
+- Clarify third-party notices and audio provenance.
+- Set the NeoForge metadata license to MIT.

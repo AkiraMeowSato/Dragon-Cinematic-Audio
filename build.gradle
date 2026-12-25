@@ -1,0 +1,50 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.148'
+    id 'com.gradleup.shadow' version '9.2.2'
+}
+version = '1.6.0'
+group = 'personal.dragonaudio'
+base.archivesName = 'dragon-cinematic-audio'
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+neoForge {
+    version = '21.1.264'
+    addModdingDependenciesTo(sourceSets.test)
+    runs { client { client() } }
+    mods { dragon_cinematic_audio { sourceSet sourceSets.main } }
+}
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+tasks.register('regression', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'personal.dragonaudio.Regression'
+}
+check.dependsOn regression
+
+def installedMods = providers.gradleProperty('modsDir').orElse(
+    providers.environmentVariable('APPDATA').map { it + '/ModrinthApp/profiles/BOOK OF DRAGONS/mods' })
+dependencies {
+    compileOnly fileTree(dir: installedMods.get(), include: ['bookofdragons-*.jar','faunaengine-*.jar'])
+    runtimeOnly fileTree(dir: installedMods.get(), include: ['bookofdragons-*.jar','faunaengine-*.jar'])
+}
+repositories { mavenCentral() }
+configurations {
+    bundled { transitive = false }
+    compileOnly.extendsFrom bundled
+    testRuntimeOnly.extendsFrom bundled
+    additionalRuntimeClasspath.extendsFrom bundled
+}
+dependencies { bundled 'javazoom:jlayer:1.0.1' }
+dependencies { testImplementation 'com.google.code.gson:gson:2.10.1' }
+tasks.named('test') { dependsOn regression; failOnNoDiscoveredTests = false }
+
+// The MP3 decoder moves to its own package so it cannot clash with another mod's copy.
+tasks.named('jar') { archiveClassifier = 'slim' }
+tasks.named('shadowJar') {
+    archiveClassifier = ''
+    configurations = [project.configurations.bundled]
+    relocate 'javazoom', 'personal.dragonaudio.javazoom'
+    exclude 'META-INF/maven/**'
+    from('LICENSE', 'LICENSE-JLAYER-LGPL-2.1.txt', 'IMPORTING.md', 'THIRD-PARTY-NOTICES.md', 'README.md', 'CHANGELOG.md')
+}
+tasks.named('assemble') { dependsOn 'shadowJar' }
