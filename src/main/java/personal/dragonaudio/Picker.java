@@ -2,15 +2,18 @@ package personal.dragonaudio;
 
 import java.nio.file.Path;
 import java.util.*;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 
-/** A searchable list that returns to the console after one choice. */
+/** A searchable list that returns to the console after one choice. Options with a mix button can also be combined. */
 final class Picker extends Screen {
-    record Option(String label, Runnable choose, Runnable preview) {}
+    record Option(String label, Runnable choose, Runnable preview, BooleanSupplier mixed, Runnable mix) {
+        Option(String label, Runnable choose, Runnable preview) { this(label, choose, preview, null, null); }
+    }
     private final Console owner;
     private final List<Option> options;
     private final Consumer<List<Path>> drop;
@@ -39,12 +42,14 @@ final class Picker extends Screen {
         page = Math.clamp(page, 0, pages - 1);
         for (int i = page * rows; i < Math.min(shown.size(), (page + 1) * rows); i++) {
             var option = shown.get(i);
-            int y = top + i % rows * 21, side = option.preview() == null ? 0 : 46;
-            button(x, y, w - 2 - side, font.plainSubstrByWidth(option.label(), w - 14 - side), () -> {
+            int y = top + i % rows * 21, play = option.preview() == null ? 0 : 46, side = play + (option.mix() == null ? 0 : 24);
+            boolean mixed = option.mix() != null && option.mixed().getAsBoolean();
+            button(x, y, w - 2 - side, font.plainSubstrByWidth((mixed ? "• " : "") + option.label(), w - 14 - side), () -> {
                 option.choose().run();
                 if (minecraft.screen == this) onClose();
             });
-            if (side > 0) button(x + w - 46, y, 44, "Play", option.preview());
+            if (option.mix() != null) button(x + w - side, y, 22, mixed ? "−" : "+", () -> { option.mix().run(); rebuildWidgets(); });
+            if (play > 0) button(x + w - 46, y, 44, "Play", option.preview());
         }
         if (pages > 1) {
             button(x, height - 23, 42, "‹", () -> { page = Math.floorMod(page - 1, pages); rebuildWidgets(); });

@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.7.0
+
+### New
+- Dragon sounds can have several recordings that take turns. Give a dragon three hurt sounds or five growls and it picks a different one each time.
+- In the sound list, click **+** to add a sound to the mix and **−** to take it out. The original sound can be part of the mix too.
+- Drop several audio files, or a folder, onto a dragon sound to add them all at once.
+
+### Changed
+- Dropping a file onto a dragon sound now adds it to the sounds you already picked instead of replacing them. Click a sound's name to use only that one.
+
+### Notes
+- Wing flaps playing the whole time while gliding was a bug in 1.4.1 and older. Update if you still hear it.
+- The README explains how to uninstall and what to expect.
+
 ## 1.6.0
 
 ### New

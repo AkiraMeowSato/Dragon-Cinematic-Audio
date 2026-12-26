@@ -80,11 +80,33 @@ public class FeatureRegression {
         var saved = Settings.JSON.fromJson(Settings.JSON.toJson(cfg), Settings.class).repair();
         check(saved.swaps.equals(cfg.swaps) && Settings.JSON.fromJson("{\"values\":{}}", Settings.class).repair().swaps.isEmpty(),
                 "choices persist and older settings files still load");
+        mixes(Swaps.slot(skrill, skrill.sounds().get("hurt")));
         nature();
         songs();
         check(Ambience.exposure(0, 70, 63) == 0 && Ambience.exposure(0, 200, 63) == 1 && Ambience.exposure(1, 64, 63) == 1, "height and biome drive mountain ambience");
     }
 
+    static void mixes(Swaps.Slot slot) {
+        String one = Swaps.toggle(null, "clip:a.ogg", slot), two = Swaps.toggle(one, "clip:b, c.ogg", slot), all = Swaps.with(two, List.of("clip:d.ogg", "clip:a.ogg"), slot);
+        check(one.equals("clip:a.ogg") && Swaps.pool(all).equals(List.of("clip:a.ogg", "clip:b, c.ogg", "clip:d.ogg")), "sounds can be added to a mix without doubling up");
+        check(Swaps.toggle(two, "clip:b, c.ogg", slot).equals(one) && Swaps.toggle(one, "clip:a.ogg", slot) == null
+                && Swaps.toggle(null, Swaps.original(slot), slot) == null && Swaps.toggle("silent", "clip:a.ogg", slot).equals(one),
+                "taking the last sound out brings back the original");
+        var sounds = Swaps.pool(all);
+        var seen = new HashMap<String, Integer>();
+        var random = new Random(4);
+        String last = null;
+        for (int i = 0; i < 3000; i++) {
+            String now = Swaps.next(sounds, last, random);
+            if (now.equals(last)) throw new AssertionError("The same sound played twice in a row");
+            seen.merge(last = now, 1, Integer::sum);
+        }
+        check(seen.size() == 3 && Collections.min(seen.values()) > 900, "a mix plays every sound about equally and never repeats one");
+        check(Swaps.next(List.of("x"), "x", random).equals("x") && Swaps.next(List.of(), null, random) == null, "short mixes still work");
+        var cfg = new Settings();
+        cfg.swaps.put("skrill.hurt", all);
+        check(Settings.JSON.fromJson(Settings.JSON.toJson(cfg), Settings.class).repair().swaps.get("skrill.hurt").equals(all), "a mix survives saving");
+    }
     static Nature.Scape at(Nature.Land land, boolean cold, double height, double alpine, long time, boolean rain) {
         return Nature.outdoors(new Nature.Place(land, cold, height, height + 2, alpine, 1, time, rain));
     }

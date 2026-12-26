@@ -535,7 +535,7 @@ final class Scene {
                 var hum = app.mixer.loops.get(d.getId()+"/"+k+"buildup");
                 if (hum != null) hum.fade(1);
                 if(app.mixer.clock-a.nativeLaunchTick<=5)a.nativeLaunchTick=-100;
-                else if(Swaps.find(app,a.p,"shoot")!=null){} // The chosen launch sound already played.
+                else if(Swaps.replaced(app,a.p,"shoot")){} // The chosen launch sound already played.
                 else{
                     var clip=asset(a,k+"release");
                     var voice=app.mixer.start(clip,"dragon_cinematic_audio:plasma_blast",SoundSource.NEUTRAL,

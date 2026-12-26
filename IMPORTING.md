@@ -18,6 +18,12 @@ Recordings shorter than 30 seconds are treated as sound effects, so they stay si
 2. Click the sound you want to change.
 3. Search for any installed sound, or drop an audio file onto the list. **Play** lets you hear it first.
 
+### Several sounds for one call
+
+Click **+** next to a sound to add it to a mix instead of replacing everything. Add as many as you like. The dragon picks one at random each time and never plays the same one twice in a row. **−** takes a sound out again, and clicking a sound's name uses only that one.
+
+You can also drop several files or a folder onto the list. They join the sounds you already picked.
+
 **Whole voice** gives one dragon all the calls of another. **Reset** brings the original back.
 
 This also works for dragons that use vanilla sounds. Changing the Skrill's roar doesn't change polar bears.

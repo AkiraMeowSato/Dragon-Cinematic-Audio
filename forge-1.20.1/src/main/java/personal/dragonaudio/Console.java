@@ -40,7 +40,7 @@ final class Console extends Screen {
     }
     @Override public void tick(){
         if(displayedIndex!=app.index||displayedBusy!=app.busy){
-            if(displayedIndex!=app.index){selection=-1;feedback=summary(displayedIndex,app.index);}
+            if(displayedIndex!=app.index){selection=-1;if(!feedback.contains(" now picks from "))feedback=summary(displayedIndex,app.index);}
             refresh();
         }
     }
@@ -115,12 +115,20 @@ final class Console extends Screen {
     void chooseDragon(Library.Clip clip){
         var options=new ArrayList<Picker.Option>();
         for(var p:Profiles.BY_ID.values())for(var slot:Swaps.slots(p))
-            options.add(new Picker.Option(label(p.folder())+" · "+slot.label(),()->swap(p,slot.key(),"clip:"+clip.source()),null));
-        minecraft.setScreen(new Picker(this,clip.title(),"Which dragon sound should this replace?",options,null));
+            options.add(new Picker.Option(label(p.folder())+" · "+slot.label(),()->swap(p,slot.key(),"clip:"+clip.source()),null,
+                ()->mixed(p,slot,"clip:"+clip.source()),()->mix(p,slot,"clip:"+clip.source())));
+        minecraft.setScreen(new Picker(this,clip.title(),"Click the dragon sound to replace, or + to mix this in with others",options,null));
     }
     void swap(Profiles.Species p,String key,String value){
         if(value==null)app.cfg.swaps.remove(p.folder()+"."+key);else app.cfg.swaps.put(p.folder()+"."+key,value);
         app.save();
+    }
+    /** The mix a player built for one call. Borrowed voices do not count. */
+    private String own(Profiles.Species p,Swaps.Slot slot){return app.cfg.swaps.get(p.folder()+"."+slot.key());}
+    private boolean mixed(Profiles.Species p,Swaps.Slot slot,String sound){return Swaps.pool(own(p,slot)).contains(sound);}
+    private void mix(Profiles.Species p,Swaps.Slot slot,String sound){swap(p,slot.key(),Swaps.toggle(own(p,slot),sound,slot));}
+    private Picker.Option sound(Profiles.Species p,Swaps.Slot slot,String name,String value,Library.Clip clip,String event){
+        return new Picker.Option(name,()->swap(p,slot.key(),value.equals(Swaps.original(slot))?null:value),()->preview(clip,event),()->mixed(p,slot,value),()->mix(p,slot,value));
     }
     void dragons(){
         var all=List.copyOf(Profiles.BY_ID.values());var p=all.get(species);
@@ -145,7 +153,7 @@ final class Console extends Screen {
             String shown=value==null?Swaps.eventName(slot.sound()):Swaps.describe(app,value);
             button(x,y,w-98,font.plainSubstrByWidth((value==null?"":"• ")+slot.label()+": "+shown,w-110),()->chooseSound(p,slot));
             button(x+w-96,y,44,"Play",()->{
-                var choice=Swaps.read(app,value);
+                var choice=Swaps.pick(app,p,slot,value);
                 if(choice==null)preview(null,slot.sound());else if(!choice.silent())preview(choice.clip(),choice.event());
             });
             var reset=Button.builder(t("Reset"),b->{swap(p,slot.key(),null);refresh();}).bounds(x+w-50,y,48,19).build();
@@ -155,28 +163,42 @@ final class Console extends Screen {
     }
     void chooseSound(Profiles.Species p,Swaps.Slot slot){
         var options=new ArrayList<Picker.Option>();
-        options.add(new Picker.Option("Original: "+Swaps.eventName(slot.sound()),()->swap(p,slot.key(),null),()->preview(null,slot.sound())));
+        options.add(sound(p,slot,"Original: "+Swaps.eventName(slot.sound()),Swaps.original(slot),null,slot.sound()));
         options.add(new Picker.Option("Silent",()->swap(p,slot.key(),"silent"),null));
-        for(var clip:app.index.clips())options.add(new Picker.Option("Your file: "+clip.title(),()->swap(p,slot.key(),"clip:"+clip.source()),()->preview(clip,null)));
+        // What is already in the mix comes first, so it is easy to take out again.
+        for(String value:Swaps.pool(own(p,slot))){
+            var choice=Swaps.read(app,value);
+            if(!value.equals("silent")&&!value.equals(Swaps.original(slot)))
+                options.add(sound(p,slot,"In use: "+Swaps.describe(app,value),value,choice==null?null:choice.clip(),choice==null?slot.sound():choice.event()));
+        }
+        for(var clip:app.index.clips())options.add(sound(p,slot,"Your file: "+clip.title(),"clip:"+clip.source(),clip,null));
         // Dragon sounds first, then animals and monsters, then everything else that is installed.
         minecraft.getSoundManager().getAvailableSounds().stream()
             .filter(id->!id.getPath().equals("stream")&&!id.getPath().startsWith("music")&&!id.equals(SoundManager.INTENTIONALLY_EMPTY_SOUND_LOCATION))
             .sorted(Comparator.<net.minecraft.resources.ResourceLocation>comparingInt(id->id.getNamespace().equals("bookofdragons")?0
                 :id.getNamespace().equals("dragon_cinematic_audio")?1:id.getPath().startsWith("entity.")?2:3).thenComparing(id->id.toString()))
-            .forEach(id->options.add(new Picker.Option(Swaps.eventName(id.toString())+"  ("+id.getNamespace()+")",
-                ()->swap(p,slot.key(),"event:"+id),()->preview(null,id.toString()))));
-        minecraft.setScreen(new Picker(this,label(p.folder())+" · "+slot.label(),"Pick a sound, or drop an audio file here",options,files->useFile(p,slot,files.get(0))));
+            .forEach(id->options.add(sound(p,slot,Swaps.eventName(id.toString())+"  ("+id.getNamespace()+")","event:"+id,null,id.toString())));
+        minecraft.setScreen(new Picker(this,label(p.folder())+" · "+slot.label(),"Click a sound to use it, or + to mix several. You can drop files here too.",options,files->useFiles(p,slot,files)));
     }
-    /** Imports one file and uses it for a dragon sound in a single step. */
-    void useFile(Profiles.Species p,Swaps.Slot slot,Path file){
+    /** Imports files and adds them all to a dragon sound in a single step. */
+    void useFiles(Profiles.Species p,Swaps.Slot slot,List<Path> files){
         if(app.busy){feedback="Still reading files. Try again in a moment.";return;}
         feedback="";
         app.scan(issues->{
-            String source=app.library.importFile(file);
-            if(!app.library.edits().containsKey(source)){
-                var e=new Library.Edit();e.cue="custom."+p.folder()+"."+slot.key();app.library.edit(source,e);
-            }
-            net.minecraft.client.Minecraft.getInstance().execute(()->{swap(p,slot.key(),"clip:"+source);if(minecraft!=null&&minecraft.screen==this)refresh();});
+            var added=new ArrayList<String>();
+            for(var file:Library.expand(files))try{
+                String source=app.library.importFile(file);
+                if(!app.library.edits().containsKey(source)){
+                    var e=new Library.Edit();e.cue="custom."+p.folder()+"."+slot.key();app.library.edit(source,e);
+                }
+                added.add("clip:"+source);
+            }catch(Exception ex){issues.add(file.getFileName()+": "+ex.getMessage());}
+            if(!added.isEmpty())net.minecraft.client.Minecraft.getInstance().execute(()->{
+                swap(p,slot.key(),Swaps.with(own(p,slot),added,slot));
+                int count=Swaps.pool(own(p,slot)).size();
+                feedback=count>1?label(slot.key())+" now picks from "+count+" sounds":"";
+                if(minecraft!=null&&minecraft.screen==this)refresh();
+            });
         },false);
     }
     void preview(Library.Clip clip,String event){
