@@ -26,7 +26,7 @@ You can also drop several files or a folder onto the list. They join the sounds 
 
 **Whole voice** gives one dragon all the calls of another. **Reset** brings the original back.
 
-This also works for dragons that use vanilla sounds. Changing the Skrill's roar doesn't change polar bears.
+This also works for dragons that use vanilla sounds. Changing the Gronckle's roar doesn't change polar bears.
 
 ## File types
 

@@ -7,7 +7,7 @@
     "ParticleHook",
     "ExpressionHook","FollowingVoiceAccess",
     "AbilityRequestHook",
-    "AbilityNoticeHook", "RiderDiveHook", "ToneBufferHook"
+    "AbilityNoticeHook", "RiderDiveHook", "ChannelHook", "ToneBufferHook"
   ],
   "injectors": {
     "defaultRequire": 1

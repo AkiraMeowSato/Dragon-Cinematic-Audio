@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.7.1
+
+### New
+- Works with Book of Dragons 1.4.3 and FAUNA Engine 1.4. These versions are required; stay on 1.7.0 if you play with the older ones.
+- The Light Fury is supported everywhere the Night Fury is: its own sounds in the Dragons tab, plasma charge and impacts, dives, conversations and the charge bar.
+- The Skrill uses its new voice from Book of Dragons instead of polar bear sounds.
+- Breath and ability sounds can be replaced. A single sound is held for as long as the attack lasts, and a mix takes turns.
+
+### Fixed
+- Original sounds no longer slip in between the ones you picked. This happened when many sounds played at once, when a dragon flew fast, and with some sounds while riding.
+- Replacing a charge sound now also removes the plasma hum that played over it. Your sound starts right away and keeps its own pitch.
+- Replacing the explosion sound works, and the extra plasma crack no longer plays on top of it.
+- Dragons no longer use a built-in sleepy call when you replaced their other calls.
+- One plasma shot makes one crack instead of several at once.
+
 ## 1.7.0
 
 ### New

@@ -3,15 +3,18 @@
   "minVersion": "0.8",
   "package": "personal.dragonaudio.mixin",
   "compatibilityLevel": "JAVA_17",
-  "refmap": "dragon_cinematic_audio.refmap.json",
   "client": [
     "ParticleHook",
-    "ExpressionHook","FollowingVoiceAccess",
+    "ExpressionHook",
+    "FollowingVoiceAccess",
     "AbilityRequestHook",
-    "AbilityNoticeHook", "RiderDiveHook", "ToneBufferHook"
+    "AbilityNoticeHook",
+    "RiderDiveHook",
+    "ChannelHook",
+    "ToneBufferHook"
   ],
   "injectors": {
     "defaultRequire": 1
-  }
+  },
+  "refmap": "dragon_cinematic_audio.refmap.json"
 }
-

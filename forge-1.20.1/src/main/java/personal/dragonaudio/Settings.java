@@ -34,6 +34,11 @@ final class Settings {
         values.values().removeIf(Objects::isNull);
         if (swaps==null) swaps=new TreeMap<>();
         swaps.values().removeIf(Objects::isNull);
+        // Dragons that got their own breath sound keep what was chosen for the shot before.
+        for(var species:Profiles.BY_ID.values())if(species.sounds().containsKey("breath_loop")){
+            String shot=swaps.remove(species.folder()+".shoot");
+            if(shot!=null)swaps.putIfAbsent(species.folder()+".breath_loop",shot);
+        }
         if(preset==null || preset.isBlank()) preset="Cinematic HTTYD";
         if(reunionTitle==null || reunionTitle.isBlank()) reunionTitle="For the Dancing and the Dreaming";
         return this;

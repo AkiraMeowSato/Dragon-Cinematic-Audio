@@ -9,8 +9,8 @@ This folder holds the NeoForge 1.21.1 edition. The Forge 1.20.1 edition has the 
 - Minecraft Java Edition 1.21.1
 - Java 21
 - NeoForge 21.1.264
-- Book of Dragons 1.4.2 for Minecraft 1.21.1
-- FAUNA Engine 1.3 and the dependencies required by those mods
+- Book of Dragons 1.4.3 for Minecraft 1.21.1
+- FAUNA Engine 1.4 and the dependencies required by those mods
 
 Install Book of Dragons, FAUNA Engine, and their required dependencies in your client instance. Put the Dragon Cinematic Audio JAR in the same client-side mods folder and restart Minecraft. The addon runs on the client and does not need to be installed on a multiplayer server.
 

@@ -52,15 +52,17 @@ public class Regression {
         check(!m.ready,"teleport rejection");
         check(Library.suggest("inbox/music.mp3","For the Dancing and the Dreaming").equals("music.emotional_reunion"),"reunion metadata");
         check(Library.suggest("inbox/music.mp3","Stoick Finds Beauty").equals("music.emotional_reunion"),"second reunion track");
-        check(Profiles.BY_ID.size()==10,"ten installed species");
+        check(Profiles.BY_ID.size()==11,"eleven installed species");
         var diveEvents=new HashSet<String>();
         for(var profile:Profiles.BY_ID.values()){
             for(String phase:List.of("dive_loop","dive_end")){
                 String event=profile.sounds().get(phase);
                 if(event==null||!diveEvents.add(event))throw new AssertionError("Missing or repeated "+phase+" for "+profile.folder());
                 if(event.startsWith("dragon_cinematic_audio:")){
-                    String resource="/assets/dragon_cinematic_audio/sounds/"+event.substring(event.indexOf(':')+1)+".ogg";
-                    if(Regression.class.getResource(resource)==null)throw new AssertionError("Missing "+resource);
+                    // The files behind each registered event are checked in FeatureRegression.
+                    try(var in=new java.io.InputStreamReader(Regression.class.getResourceAsStream("/assets/dragon_cinematic_audio/sounds.json"))){
+                        if(!com.google.gson.JsonParser.parseReader(in).getAsJsonObject().has(event.substring(event.indexOf(':')+1)))throw new AssertionError("Unregistered "+event);
+                    }
                 }
             }
         }

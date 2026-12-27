@@ -75,4 +75,7 @@ function port(folder, special) {
 port('src/main/java/personal/dragonaudio', files);
 port('src/test/java/personal/dragonaudio', {});
 fs.cpSync(path.join(from, 'src/test/resources'), path.join(__dirname, 'src/test/resources'), { recursive: true });
+const hooks = 'src/main/resources/dragon_cinematic_audio.mixins.json';
+const mixins = JSON.parse(fs.readFileSync(path.join(from, hooks), 'utf8'));
+fs.writeFileSync(path.join(__dirname, hooks), JSON.stringify({ ...mixins, compatibilityLevel: 'JAVA_17', refmap: 'dragon_cinematic_audio.refmap.json' }, null, 2) + '\n');
 console.log('Ported');

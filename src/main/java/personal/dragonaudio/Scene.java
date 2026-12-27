@@ -1,11 +1,9 @@
 package personal.dragonaudio;
 import java.util.*;
-import net.magister.bookofdragons.entity.base.dragon.DragonBase;
-import net.magister.bookofdragons.entity.custom.dragon.*;
-import net.magister.liberanimalium.chassis.FaunaBase;
-import net.magister.liberanimalium.body.anim.binding.AnimSignalSync;
-import net.magister.liberanimalium.body.state.FlightTells;
-import net.magister.liberanimalium.fauna.api.PoseFlag;
+import net.magister.bookofdragons.entity.custom.dragon.NightfuryEntity;
+import net.magister.liberanimalium.anim.rig.RigPart;
+import net.magister.liberanimalium.chassis.FaunaCreature;
+import net.magister.liberanimalium.core.PoseFlag;
 import net.magister.liberanimalium.attack.entity.AttackProjectileEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -26,8 +24,9 @@ final class Scene {
     final Set<AttackProjectileEntity> launched=Collections.newSetFromMap(new WeakHashMap<>());
     final List<AttackProjectileEntity> missiles=new ArrayList<>();
     final List<Exchange> talks=new ArrayList<>();
-    final Map<String,Integer> impacts=new HashMap<>();
-    DragonBase mount;
+    record Hit(net.minecraft.resources.ResourceLocation attack,Vec3 at,int tick){}
+    final List<Hit> impacts=new ArrayList<>();
+    FaunaCreature mount;
     Vec3 previous;
     float yaw;
     int nextManeuver,combat,bond,resting,flightTime,nextSleepAudio;
@@ -38,7 +37,7 @@ final class Scene {
     String ability="—",species="—";
     Scene(DragonClient app){this.app=app;}
     static class Actor {
-        final DragonBase d;final Profiles.Species p;
+        final FaunaCreature d;final Profiles.Species p;
         int cooldown,nextCall,lastAbility;float hp;boolean primed,breath,charge,special,sleep,eat,tame,near;
         String mood="idle"; boolean ordered;
         int secondaryCooldown = -1, nextSleep, sleepStage, nextSplash;
@@ -48,11 +47,11 @@ final class Scene {
         int flybyUntil, nextFlyby, nextBeat, lastTipTick=-100, lastWingbeat=-100;
         final Motion nearbyDive=new Motion();
         final Wing left = new Wing(), right = new Wing();
-        Mixer.Voice sleepVoice, wingVoice;
+        Mixer.Voice sleepVoice, wingVoice, chargeVoice;
         boolean airborneFlap;
         int nativeLaunchTick=-100, projectileLaunchTick=-100;
         net.minecraft.client.resources.sounds.SoundInstance nativeFlap;
-        Actor(DragonBase d,Profiles.Species p){this.d=d;this.p=p;hp=d.getHealth();}
+        Actor(FaunaCreature d,Profiles.Species p){this.d=d;this.p=p;hp=d.getHealth();}
     }
     private static final class Wing {
         Vec3 lastTip;
@@ -66,15 +65,11 @@ final class Scene {
     }
     void clear(){
         for(var a:actors.values())rememberFlap(a,null);
-        reflections.clear();sleepingVoice=null;mount=null;previous=null;actors.clear();missiles.clear();launched.clear();talks.clear();impacts.clear();motion.reset();
+        reflections.clear();channels.clear();bolts.clear();blasts.clear();sleepingVoice=null;mount=null;previous=null;actors.clear();missiles.clear();launched.clear();talks.clear();impacts.clear();motion.reset();
         ability=species="—";combat=bond=resting=flightTime=nextManeuver=nextSleepAudio=0;roll=bank=nearGround=false;
     }
-    static Profiles.Species profile(Entity d){
-        var key=BuiltInRegistries.ENTITY_TYPE.getKey(d.getType());
-        return key!=null&&key.getNamespace().equals("bookofdragons")?Profiles.BY_ID.get(key.getPath()):null;
-    }
-    void track(DragonBase d){
-        var p=profile(d);if(p!=null)actors.computeIfAbsent(d.getId(),id->new Actor(d,p));
+    void track(FaunaCreature d){
+        var p=Dragon.species(d);if(p!=null)actors.computeIfAbsent(d.getId(),id->new Actor(d,p));
     }
     float gain(Actor a,String channel,double scale){return (float)Math.clamp(scale*app.cfg.get(channel)*app.cfg.get("master")*app.cfg.get("intensity")*app.cfg.get(a.p.folder()+".volume"),0,1);}
     float tint(Actor a){return DragonVoice.pitch(a.d.getUUID(),app.cfg.get("voice_variety"));}
@@ -82,8 +77,8 @@ final class Scene {
     /** A real animal closer to the sound than the dragon is the one that made it. */
     boolean rival(net.minecraft.resources.ResourceLocation sound,Vec3 at,double dragonDistance){
         String[] parts=sound.getPath().split("\\.");
-        var type=parts.length>2&&parts[0].equals("entity")?BuiltInRegistries.ENTITY_TYPE.getOptional(sound.withPath(parts[1])).orElse(null)
-                :net.minecraft.world.entity.EntityType.PLAYER;
+        // Block and item sounds never come from an animal, and players make them in another category.
+        var type=parts.length>2&&parts[0].equals("entity")?BuiltInRegistries.ENTITY_TYPE.getOptional(sound.withPath(parts[1])).orElse(null):null;
         if(type==null)return false;
         double reach=Math.sqrt(dragonDistance)+.1;
         return !Minecraft.getInstance().level.getEntities((Entity)null,new net.minecraft.world.phys.AABB(at,at).inflate(reach),
@@ -112,7 +107,7 @@ final class Scene {
     void tick(){
         var mc=Minecraft.getInstance();var player=mc.player;int now=app.mixer.clock;
         boolean lite=app.cfg.on("performance");int radius=lite?32:52;
-        DragonBase rider=player.getVehicle() instanceof DragonBase d?d:null;
+        FaunaCreature rider=Dragon.of(player.getVehicle());
         if(rider!=mount){
             var old=mount==null?null:actors.get(mount.getId());
             if(old!=null&&old.wingVoice!=null&&old.wingVoice.isRelative()){
@@ -121,7 +116,7 @@ final class Scene {
             mount=rider;previous=null;motion.reset();roll=bank=nearGround=false;flightTime=0;species="—";
         }
         if(now%(lite?20:10)==0||rider!=null&&!actors.containsKey(rider.getId())){
-            var nearby=mc.level.getEntitiesOfClass(DragonBase.class,player.getBoundingBox().inflate(radius),d->d.isAlive()&&d.distanceToSqr(player)<radius*radius);
+            var nearby=mc.level.getEntitiesOfClass(FaunaCreature.class,player.getBoundingBox().inflate(radius),d->d.isAlive()&&Dragon.species(d)!=null&&d.distanceToSqr(player)<radius*radius);
             nearby.sort(Comparator.comparingDouble(d->d.distanceToSqr(player)));
             if(nearby.size()>(lite?8:18))nearby=nearby.subList(0,lite?8:18);
             var keep=new HashSet<Integer>();for(var d:nearby){keep.add(d.getId());track(d);}
@@ -133,12 +128,12 @@ final class Scene {
             });
         }
         resting=0;
-        for(var a:actors.values())if(!a.d.isRemoved()){observe(a,now);flybyAndWake(a,now);if(a.sleep||a.d.hasFaunaPose(PoseFlag.LOAFING)||a.d.getSyncedIsOrderedToSit())resting++;}
+        for(var a:actors.values())if(!a.d.isRemoved()){observe(a,now);flybyAndWake(a,now);if(a.sleep||Dragon.pose(a.d,PoseFlag.LOAFING)||Dragon.sitting(a.d))resting++;}
         if(rider!=null&&actors.containsKey(rider.getId()))flight(actors.get(rider.getId()),now);
         missiles.removeIf(p->p.isRemoved()||p.distanceToSqr(player)>72*72);
-        for(var p:missiles)projectile(p);
+        for(var p:missiles){projectile(p);aim(p,now);}
+        bolts.values().removeIf(b->b.seen<now-20);
         conversation(now);combat=Math.max(0,combat-1);bond=Math.max(0,bond-1);
-        if(now%100==0)impacts.values().removeIf(t->t<now-8);
         String ctx=player.getHealth()<player.getMaxHealth()*.3?"danger":combat>0?"combat":motion.airborne?
             (!app.score.firstPlayed&&flightTime<800?"first_flight":motion.speed>1.15?"fast_flight":rider.getY()>130?"high_altitude":"flight"):
             bond>0?"bonding":resting>=3?"sanctuary":!talks.isEmpty()?"conversation":resting>0?"relaxing":app.ambience.underground?"underground":app.ambience.nightOutside?"night":"exploration";
@@ -161,9 +156,9 @@ final class Scene {
         Vec3 velocity=d.getDeltaMovement();
         if(d.isControlledByLocalInstance()&&delta.lengthSqr()<=81&&velocity.lengthSqr()>.001
             && velocity.distanceToSqr(delta)<.36)delta=delta.lerp(velocity,.35);
-        previous=pos;boolean flying=d.isFlying();double turn=Math.abs(net.minecraft.util.Mth.wrapDegrees(d.getYRot()-yaw));yaw=d.getYRot();
+        previous=pos;boolean flying=Dragon.flying(d);double turn=Math.abs(net.minecraft.util.Mth.wrapDegrees(d.getYRot()-yaw));yaw=d.getYRot();
         double precedingDive=motion.intensity;
-        var edge=motion.sample(flying,d.hasFaunaPose(PoseFlag.GLIDING),FlightTells.hovering(d),FlightTells.climbing(d),d.getXRot(),delta.x,delta.y,delta.z);
+        var edge=motion.sample(flying,Dragon.pose(d,PoseFlag.GLIDING),Dragon.hovering(d),Dragon.climbing(d),d.getXRot(),delta.x,delta.y,delta.z);
         if(edge.takeoff())maneuver(a,"takeoff");if(edge.land()){
             maneuver(a,"landing");
             if(flightTime>=24)app.score.afterLanding();
@@ -185,8 +180,8 @@ final class Scene {
             layer(a,"flight.breathing",null,null,"voices",.12+.08*speed,.95+.1*speed,false,12);
             if(d.isSaddled())layer(a,"flight.harness","effects.harness",null,"maneuvers",.12*speed,1,true,10);
         }
-        boolean rolling=d.isActivelyRolling()||Math.abs(d.getEntityData().get(FaunaBase.DATA_DODGE_ROLL))>75;
-        boolean banking=Math.abs(FlightTells.rollDegrees(d))>30;
+        boolean rolling=Dragon.rolling(d)||Math.abs(Dragon.dodge(d))>75;
+        boolean banking=Math.abs(Dragon.bank(d))>30;
         if(now>=nextManeuver){String cue=rolling&&!roll?"roll":banking&&!bank?"bank":turn>11?"turn":edge.surge()?"accelerate":edge.brake()?"brake":null;
             if(cue!=null){maneuver(a,cue);nextManeuver=now+18;}}
         roll=rolling;bank=banking;
@@ -213,64 +208,67 @@ final class Scene {
     }
     void maneuver(Actor a,String k){say(a,"flight."+k,null,"maneuvers",.65,56);}
     boolean attacks(Actor a){return switch(a.p.attack()){
-        case "fury_bolt"->app.cfg.on("plasma");case "lightning_beam"->app.cfg.on("electrical");default->app.cfg.on("fire");};}
-    static boolean poweredWings(DragonBase dragon,Actor actor){
-        if(!dragon.isFlying()||dragon.hasFaunaPose(PoseFlag.GLIDING)||dragon.isDiveBreaking()
-                ||dragon.isBraking()||dragon.isActivelyRolling())return false;
-        if(dragon.isAccelerating()||dragon.isBoosting()||FlightTells.climbing(dragon)
-                ||dragon.hasFaunaPose(PoseFlag.WALL_HIT))return true;
-        if(!FlightTells.hovering(dragon)||actor==null||actor.skimPosition==null)return false;
+        case "fury_bolt","light_fury_bolt"->app.cfg.on("plasma");case "lightning_beam"->app.cfg.on("electrical");default->app.cfg.on("fire");};}
+    static boolean poweredWings(FaunaCreature dragon,Actor actor){
+        if(!Dragon.flying(dragon)||Dragon.pose(dragon,PoseFlag.GLIDING)||Dragon.slowing(dragon)||Dragon.rolling(dragon))return false;
+        if(Dragon.pushing(dragon)||Dragon.climbing(dragon)||Dragon.pose(dragon,PoseFlag.WALL_HIT))return true;
+        if(!Dragon.hovering(dragon)||actor==null||actor.skimPosition==null)return false;
         // Remote dragons can change position while their reported velocity is zero.
         return actor.travel.lengthSqr()<.08*.08&&dragon.position().distanceToSqr(actor.skimPosition)<.08*.08;
     }
     void rememberFlap(Actor a,net.minecraft.client.resources.sounds.SoundInstance sound){
         if(a.nativeFlap!=null)Minecraft.getInstance().getSoundManager().stop(a.nativeFlap);
         a.nativeFlap=sound;
-        a.airborneFlap=sound!=null&&a.d.isFlying();
+        a.airborneFlap=sound!=null&&Dragon.flying(a.d);
     }
     void observe(Actor a,int now){
         var d=a.d;
         if((a.nativeFlap!=null||a.wingVoice!=null)&&!poweredWings(d,a)){
-            if(d.isFlying()||a.airborneFlap)rememberFlap(a,null);
+            if(Dragon.flying(d)||a.airborneFlap)rememberFlap(a,null);
             if(a.wingVoice!=null&&app.mixer.voices.contains(a.wingVoice))a.wingVoice.fade(2);
             a.wingVoice=null;
         }
-        var data=d.getEntityData();boolean charge=data.get(FaunaBase.PROJ_IS_CHARGING)||data.get(FaunaBase.BREATH_WINDUP_TICKS)>0;
-        boolean plasma = a.p.attack().equals("fury_bolt");
+        boolean charge=Dragon.charging(d);
+        boolean plasma = Dragon.plasma(a.p.attack());
         float progress = plasma ? ChargeHud.progress(d) : -1;
         if (plasma) charge = progress >= 0;
-        boolean fire=data.get(FaunaBase.BREATH_IS_BREATHING);
-        boolean special=d.abilityLoopActive()||d instanceof SkrillEntity s&&s.isLightningShieldActive();
-        int cooldown=d.getAbilityCooldownTicks();
-        boolean sleep=d.hasFaunaPose(PoseFlag.SLEEPING),eat=d.hasFaunaPose(PoseFlag.EATING)||AnimSignalSync.eatingOf(d.getSyncedAnimSignalsPacked());
+        boolean fire=Dragon.breathing(d);
+        boolean special=Dragon.channelling(d);
+        int cooldown=Dragon.cooldown(d);
+        boolean sleep=Dragon.pose(d,PoseFlag.SLEEPING),eat=Dragon.eating(d);
         boolean near=d.distanceToSqr(Minecraft.getInstance().player)<36;
-        String mood=d.hasFaunaPose(PoseFlag.FLEEING)||d.hasFaunaPose(PoseFlag.STARTLED)?"fear":d.hasFaunaPose(PoseFlag.POSTURING)?"warning":d.hasFaunaPose(PoseFlag.PLAYFUL)?"playful":d.hasFaunaPose(PoseFlag.INVITING)?"affection":sleep?"rest":"idle";
+        String mood=Dragon.pose(d,PoseFlag.FLEEING)||Dragon.pose(d,PoseFlag.STARTLED)?"fear":Dragon.pose(d,PoseFlag.POSTURING)?"warning":Dragon.pose(d,PoseFlag.PLAYFUL)?"playful":Dragon.pose(d,PoseFlag.INVITING)?"affection":sleep?"rest":"idle";
         if(attacks(a)&&!a.p.attack().equals("melee_only")){
             String base="attacks."+a.p.attack()+".";
             if(a.primed&&charge&&!a.charge)say(a,base+"charge",null,"impact",.72,74);
+            boolean chosen=Swaps.replaced(app,a.p,"charge");
             if(charge){
-                layer(a,base+"buildup",null,plasma?"dragon_cinematic_audio:plasma_core":null,"impact",
-                        plasma?.20+.45*progress:.48,plasma?.72+1.03*Math.pow(progress,.82):1,d==mount && plasma,68);
+                boolean hum=plasma&&asset(a,base+"buildup")==null;
+                if(!chosen)layer(a,base+"buildup",null,plasma?"dragon_cinematic_audio:plasma_core":null,"impact",
+                        hum?.20+.45*progress:plasma?.72:.48,hum?.72+1.03*Math.pow(progress,.82):1,d==mount && plasma,68);
+                var own=hum?null:app.mixer.loops.get(d.getId()+"/"+base+"buildup");
+                if(own!=null)own.step=.6f;
                 layer(a,base+"rumble",null,null,"impact",.30,.88,false,67);
             } else if(plasma && a.charge){
                 var hum=app.mixer.loops.get(d.getId()+"/"+base+"buildup");
                 if(hum!=null)hum.fade(2);
             }
+            if(!charge&&a.chargeVoice!=null&&a.chargeVoice.age>6){a.chargeVoice.fade(4);a.chargeVoice=null;}
             if(a.primed&&fire!=a.breath)say(a,base+(fire?"ignition":"shutdown"),null,"impact",.65,75);
             if(fire)layer(a,base+"active",null,null,"impact",.66,1,false,72);
             if(charge||fire){ability=a.p.attack();combat=160;app.score.duck=36;}
         }
-        var secondary = d.getSecondaryAbility();
-        if (d instanceof NightfuryEntity && secondary != null && secondary.getId().equals("lightning_strike")) {
-            lightning(a, data.get(FaunaBase.getSecondaryCooldownData()), now);
+        String secondary = Dragon.ability(d);
+        if (d instanceof NightfuryEntity && secondary != null && secondary.equals("lightning_strike")) {
+            lightning(a, cooldown, now);
         } else if(app.cfg.on("abilities")&&secondary!=null){
-            String id=secondary.getId().replace(':','.');
+            String id=secondary.replace(':','.');
             if(a.primed&&((special&&!a.special)||(cooldown>a.lastAbility+1))){say(a,"abilities."+id+".activate",null,"impact",.7,74);ability=id;combat=140;app.score.duck=30;}
             if(special)layer(a,"abilities."+id+".active",null,null,"impact",.5,1,false,70);
             if(a.primed&&!special&&a.special)say(a,"abilities."+id+".shutdown",null,"impact",.6,68);
         }
         if(a.primed&&app.cfg.on("player_voices")&&near){
-            String cue=!a.tame&&d.isTame()?"bond":a.sleep&&!sleep?"wake":!a.eat&&eat?"eating":d.getHealth()>a.hp+.1?"heal":d.getSyncedIsOrderedToSit()!=a.ordered?"command":!a.near&&d.isOwnedBy(Minecraft.getInstance().player)?"greeting":null;
+            String cue=!a.tame&&d.isTame()?"bond":a.sleep&&!sleep?"wake":!a.eat&&eat?"eating":d.getHealth()>a.hp+.1?"heal":Dragon.sitting(d)!=a.ordered?"command":!a.near&&d.isOwnedBy(Minecraft.getInstance().player)?"greeting":null;
             if(cue!=null){if(cue.equals("bond"))bond=400;say(a,"vocalizations."+cue,null,"voices",.55,50);}
         }
         if(!sleep&&app.cfg.on("emotions")&&a.primed&&!mood.equals(a.mood)&&now>=a.nextCall&&Mixer.RNG.nextDouble()<app.cfg.get("voice_frequency")*app.cfg.get(a.p.folder()+".frequency")){
@@ -280,9 +278,9 @@ final class Scene {
         if (sleep && d.isAlive()) sleeping(a, now);
         else {
             stopSleep(a);
-            if(d.hasFaunaPose(PoseFlag.LOAFING)&&!app.cfg.on("performance"))layer(a,"vocalizations.breathing",null,null,"voices",.15,.95,false,8);
+            if(Dragon.pose(d,PoseFlag.LOAFING)&&!app.cfg.on("performance"))layer(a,"vocalizations.breathing",null,null,"voices",.15,.95,false,8);
         }
-        a.charge=charge;a.breath=fire;a.special=special;a.lastAbility=cooldown;a.hp=d.getHealth();a.sleep=sleep;a.eat=eat;a.tame=d.isTame();a.near=near;a.ordered=d.getSyncedIsOrderedToSit();a.mood=mood;a.primed=true;
+        a.charge=charge;a.breath=fire;a.special=special;a.lastAbility=cooldown;a.hp=d.getHealth();a.sleep=sleep;a.eat=eat;a.tame=d.isTame();a.near=near;a.ordered=Dragon.sitting(d);a.mood=mood;a.primed=true;
     }
     private void lightning(Actor a, int cooldown, int now) {
         String cue = "abilities.lightning_strike.";
@@ -296,10 +294,12 @@ final class Scene {
             if (activated) {
                 var onset = asset(a, cue + "activate");
                 var discharge = asset(a, cue + "release");
-                if (onset == null && discharge == null)
+                var swap = onset == null && discharge == null ? Swaps.find(app, a.p, "roar") : null;
+                if (swap != null) onset = swap.clip();
+                else if (onset == null && discharge == null)
                     onset = asset(a, "vocalizations.roar");
-                String fallback = onset == null && discharge == null ? AudioEffects.available(a.p.sounds().get("roar")) : null;
-                if (onset == null && discharge == null && fallback == null)
+                String fallback = swap != null ? swap.event() : onset == null && discharge == null ? AudioEffects.available(a.p.sounds().get("roar")) : null;
+                if (swap == null && onset == null && discharge == null && fallback == null)
                     fallback = "minecraft:entity.lightning_bolt.impact";
                 app.mixer.start(onset, fallback, SoundSource.NEUTRAL, a.d, a.d.position(), false,
                         false, 83, gain(a, "impact", .72), .84f, 0);
@@ -326,7 +326,7 @@ final class Scene {
                 || sleepingVoice != null && app.mixer.voices.contains(sleepingVoice)) return;
         int stage = a.sleepStage++ % 6;
         boolean small = a.d.getBbWidth() < 1.3;
-        boolean fury = a.d instanceof NightfuryEntity;
+        boolean fury = Dragon.plasma(a.p.attack());
         String cue = switch (stage) {
             case 1, 4 -> "snore";
             case 3 -> fury || small ? "purr" : "snore";
@@ -342,7 +342,7 @@ final class Scene {
         String fallback = swap != null ? swap.event() : "asleep".equals(cue) ? AudioEffects.available(nativeSleep) : null;
         if (clip == null && fallback == null) {
             if ("purr".equals(cue)) fallback = "minecraft:entity.cat.purr";
-            else if ("asleep".equals(cue) && fury) fallback = AudioEffects.available(a.p.sounds().get("pet"));
+            else if ("asleep".equals(cue) && fury && !Swaps.replaced(app, a.p, "pet")) fallback = AudioEffects.available(a.p.sounds().get("pet"));
             if (fallback == null) fallback = "breathing".equals(cue) ? "dragon_cinematic_audio:rest_breath" : "minecraft:entity.fox.sleep";
         }
         float pitch = (swap != null ? .94f : small ? 1.13f : fury ? .81f : .68f) + Mixer.RNG.nextFloat() * .12f;
@@ -356,8 +356,75 @@ final class Scene {
         }
     }
 
+    /** The dragon that made a sound. Sounds from the server arrive late, so a fast dragon can be well past them. */
+    Actor speaker(String id,Vec3 at,boolean borrowed,SoundSource source){
+        var player=Minecraft.getInstance().player;
+        Actor nearest=null;double best=Double.MAX_VALUE;
+        for(var a:actors.values()){
+            double reach=(borrowed?3:5)+Math.min(20,a.travel.length()*7),distance=a.d.distanceToSqr(at);
+            if(distance<best&&distance<reach*reach&&a.p.sounds().containsValue(id)&&(!borrowed||a.d.getSoundSource()==source)){nearest=a;best=distance;}
+        }
+        if(nearest!=null||player==null)return nearest;
+        // It may have just come into view, or be one more than the mod keeps track of.
+        double reach=borrowed?3:8;
+        for(var d:player.level().getEntitiesOfClass(FaunaCreature.class,new net.minecraft.world.phys.AABB(at,at).inflate(reach),
+                d->Dragon.species(d)!=null&&Dragon.species(d).sounds().containsValue(id)&&(!borrowed||d.getSoundSource()==source))){
+            double distance=d.distanceToSqr(at);
+            if(distance<best&&distance<reach*reach){track(d);nearest=actors.get(d.getId());best=distance;}
+        }
+        return nearest;
+    }
+
+    private final Map<String,Mixer.Voice> channels=new HashMap<>();
+    /** Holds a chosen breath or ability sound for as long as the attack lasts. False hands it back to the original. */
+    boolean channel(FaunaCreature d,Profiles.Species p,String key,boolean on){
+        String id=d.getId()+"/"+key;var voice=channels.get(id);
+        if(voice!=null&&(!on||!app.mixer.voices.contains(voice))){
+            if(app.mixer.voices.contains(voice))voice.fade(4);
+            channels.remove(id);voice=null;
+        }
+        if(!on||voice!=null)return voice!=null;
+        String use=p.sounds().containsKey(key)?key:key.equals("breath_loop")?"shoot":null;
+        var slot=use==null?null:Swaps.slot(p,p.sounds().get(use));
+        var swap=Swaps.find(app,p,slot);
+        if(swap==null)return false;
+        if(swap.silent())return true;
+        track(d);
+        boolean single=Swaps.pool(Swaps.stored(app.cfg,p,slot)).size()<2;
+        voice=app.mixer.start(swap.clip(),swap.event(),SoundSource.NEUTRAL,d,d.position(),false,single,90,gain(actors.get(d.getId()),"voices",1),1,0);
+        if(voice!=null){voice.step=.5f;channels.put(id,voice);}
+        return true;
+    }
+
+    private record Bolt(Profiles.Species species,Vec3 at,double speed,int seen){}
+    private final Map<Integer,Bolt> bolts=new HashMap<>();
+    private final Map<Vec3,Integer> blasts=new HashMap<>();
+    private void aim(AttackProjectileEntity p,int now){
+        var last=bolts.get(p.getId());
+        var species=last!=null?last.species:Dragon.species(p.getOwner());
+        if(species!=null)bolts.put(p.getId(),new Bolt(species,p.position(),p.getDeltaMovement().length(),now));
+    }
+    /** The dragon whose shot just exploded here, or null for any other explosion. */
+    Profiles.Species shooter(Vec3 at){
+        Bolt best=null;double nearest=Double.MAX_VALUE;
+        for(var b:bolts.values()){double distance=b.at.distanceTo(at);if(distance<nearest&&distance<4+3*b.speed){best=b;nearest=distance;}}
+        return best==null?null:best.species;
+    }
+    /** Plays a chosen explosion once per shot. False means the original should be heard. */
+    boolean blast(Profiles.Species p,Vec3 at){
+        if(!Swaps.replaced(app,p,"blast"))return false;
+        int now=app.mixer.clock;
+        blasts.values().removeIf(t->t<now-10);
+        if(blasts.keySet().stream().anyMatch(b->b.distanceToSqr(at)<64))return true;
+        blasts.put(at,now);
+        var swap=Swaps.find(app,p,"blast");
+        if(swap!=null&&!swap.silent())app.mixer.start(swap.clip(),swap.event(),SoundSource.NEUTRAL,null,at,false,false,92,
+                (float)(app.cfg.get("master")*app.cfg.get("impact")*app.cfg.get("explosion")*app.cfg.get(p.folder()+".volume")),1,0,DragonVoice.Tone.PLAIN,3,false);
+        return true;
+    }
+
     boolean managesSleep(Actor a, String event) {
-        return a.d.isAlive() && a.d.hasFaunaPose(PoseFlag.SLEEPING)
+        return a.d.isAlive() && Dragon.pose(a.d,PoseFlag.SLEEPING)
                 && a.d.distanceToSqr(Minecraft.getInstance().player) <= 400
                 && event.equals(a.p.sounds().get("asleep")) && gain(a, "voices", 1) > 0;
     }
@@ -373,7 +440,7 @@ final class Scene {
         var position = dragon.position();
         var last = a.skimPosition;
         a.skimPosition = position;
-        if (last == null || position.distanceToSqr(last) > 81 || !dragon.isFlying()) {
+        if (last == null || position.distanceToSqr(last) > 81 || !Dragon.flying(dragon)) {
             a.nearbyDive.reset();
             a.left.reset();
             a.right.reset();
@@ -391,7 +458,7 @@ final class Scene {
             Vec3 delta=position.subtract(last);
             Motion dive=a.nearbyDive;
             double prior=dive.intensity;
-            var edge=dive.sample(true,dragon.hasFaunaPose(PoseFlag.GLIDING),false,false,dragon.getXRot(),delta.x,delta.y,delta.z);
+            var edge=dive.sample(true,Dragon.pose(dragon,PoseFlag.GLIDING),false,false,dragon.getXRot(),delta.x,delta.y,delta.z);
             if(dive.diving)diveWhistle(a,dive.intensity,false);
             if(edge.pullout())pullout(a,prior,false);
         }
@@ -417,7 +484,7 @@ final class Scene {
     }
 
     private void sampleWing(Actor a, Wing wing, String side, int now) {
-        var tip=net.magister.liberanimalium.render.FaunaRenderer.WingTipPositionCache.get(a.d.getId(),side);
+        var rig=RigPart.of(a.d);var tip=rig==null?null:rig.wingTips().get(side);
         if(tip==null || tip.distanceToSqr(a.d.position())>24*24){wing.reset();return;}
         if(tip.equals(wing.lastTip))return;
         a.lastTipTick=now;
@@ -471,7 +538,7 @@ final class Scene {
         var dragon = a.d;
         // Looking for water below costs a ray cast, so dragons away from it only check now and then.
         if ((now + dragon.getId()) % 4 != 0 && !app.mixer.loops.containsKey(dragon.getId()+"/flight.water_skim")) return;
-        if (!app.cfg.on("environmental_wind") || !dragon.isFlying() || dragon.isInWater()
+        if (!app.cfg.on("environmental_wind") || !Dragon.flying(dragon) || dragon.isInWater()
                 || dragon.distanceToSqr(Minecraft.getInstance().player) > 576
                 || !dragon.level().hasChunkAt(dragon.blockPosition())) return;
         if (delta.lengthSqr() > 81 || delta.horizontalDistanceSqr() <= .14 * .14) return;
@@ -513,8 +580,8 @@ final class Scene {
     // The positional fire sound and replicated bolt independently announce the same launch.
     // Consume only an opposite-source match, so consecutive shots from one source still play.
     boolean customNativeLaunch(Actor a){
-        if(!a.p.attack().equals("fury_bolt")||!attacks(a))return false;
-        var clip=asset(a,"attacks.fury_bolt.release");
+        if(!Dragon.plasma(a.p.attack())||!attacks(a))return false;
+        var clip=asset(a,"attacks."+a.p.attack()+".release");
         if(clip==null)return false;
         int now=app.mixer.clock;
         if(now-a.projectileLaunchTick<=5){a.projectileLaunchTick=-100;return true;}
@@ -524,14 +591,14 @@ final class Scene {
         return true;
     }
     void projectile(AttackProjectileEntity p){
-        if(!(p.getOwner() instanceof DragonBase d))return;
+        var d=Dragon.of(p.getOwner());if(d==null)return;
         Actor a=actors.get(d.getId());if(a==null||!attacks(a))return;
         String id=p.getAttackId();if(!id.startsWith("bookofdragons:"))return;
         String k="attacks."+id.substring(14)+"."; // namespace and separator
         float scale=Math.clamp(p.getChargeScale(),.15f,1f);
         String key="projectile/"+p.getId();
         if(launched.add(p)){
-            if(id.equals("bookofdragons:fury_bolt")){
+            if(Dragon.plasma(id.substring(14))){
                 var hum = app.mixer.loops.get(d.getId()+"/"+k+"buildup");
                 if (hum != null) hum.fade(1);
                 if(app.mixer.clock-a.nativeLaunchTick<=5)a.nativeLaunchTick=-100;
@@ -542,7 +609,7 @@ final class Scene {
                             d,d.position(),false,false,85,gain(a,"impact",.45+.5*scale),1.16f-.28f*scale,0);
                     if(voice!=null&&voice.clip!=null)a.projectileLaunchTick=app.mixer.clock;
                 }
-            } else say(a,k+"release",null,"impact",.45+.5*scale,85);
+            } else if(!Swaps.replaced(app,a.p,"shoot"))say(a,k+"release",null,"impact",.45+.5*scale,85);
             say(a,k+"ignition",null,"impact",.32+.25*scale,75);combat=180;if(d.distanceToSqr(Minecraft.getInstance().player)<=24*24)app.score.duckFor(24);
         }
         var v=app.mixer.loops.get(key);
@@ -560,7 +627,7 @@ final class Scene {
         var clip=asset(speaker,"conversation."+mood+"."+role);
         String[] calls=switch(mood){
             case "defensive" -> new String[]{"growl","wary_fight","roar","idle"};
-            case "drowsy" -> new String[]{"purr","rest","pet"};
+            case "drowsy" -> new String[]{"purr","rest","asleep","pet","idle"};
             case "playful" -> new String[]{"playful",turn==1?"pet":"curious","friendly","idle"};
             default -> new String[]{turn==0?"curious":"friendly","idle","call"};
         };
@@ -639,7 +706,7 @@ final class Scene {
                 chance*=app.cfg.get(a.p.folder()+".frequency")*app.cfg.get(b.p.folder()+".frequency");
                 if(chance<=0||chance<best||!a.d.hasLineOfSight(b.d))continue;
                 Actor lead=lookA>=lookB?a:b,reply=lead==a?b:a;
-                boolean resting = a.d.hasFaunaPose(PoseFlag.LOAFING) || b.d.hasFaunaPose(PoseFlag.LOAFING);
+                boolean resting = Dragon.pose(a.d,PoseFlag.LOAFING) || Dragon.pose(b.d,PoseFlag.LOAFING);
                 String mood=threat?"defensive":play?"playful":resting?"drowsy":"friendly";
 
                 if(chance==best && Mixer.RNG.nextBoolean())continue;

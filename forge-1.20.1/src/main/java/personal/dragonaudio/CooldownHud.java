@@ -1,16 +1,13 @@
 package personal.dragonaudio;
 
-import net.magister.bookofdragons.entity.base.dragon.DragonBase;
-import net.magister.bookofdragons.entity.custom.dragon.SkrillEntity;
-import net.magister.liberanimalium.chassis.FaunaBase;
+import net.magister.liberanimalium.chassis.FaunaCreature;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.contents.TranslatableContents;
 
 public final class CooldownHud {
-    private static DragonBase mount;
+    private static FaunaCreature mount;
     private static AbilityCooldown tracker;
 
     static void clear() {
@@ -19,9 +16,9 @@ public final class CooldownHud {
     }
 
     static void tick(Minecraft client) {
-        if (client.player == null || !(client.player.getVehicle() instanceof DragonBase dragon)
-                || dragon.getControllingPassenger() != client.player || !dragon.isAlive()
-                || (dragon.getSecondaryAbility() == null && dragon.getEntityData().get(FaunaBase.getSecondaryCooldownMaxData()) <= 0)) {
+        var dragon = client.player == null ? null : Dragon.of(client.player.getVehicle());
+        if (dragon == null || dragon.getControllingPassenger() != client.player || !dragon.isAlive()
+                || (Dragon.ability(dragon) == null && Dragon.cooldownLength(dragon) <= 0)) {
             clear();
             return;
         }
@@ -29,9 +26,8 @@ public final class CooldownHud {
             mount = dragon;
             tracker = new AbilityCooldown();
         }
-        var data = dragon.getEntityData();
-        tracker.sample(data.get(FaunaBase.getSecondaryCooldownData()), data.get(FaunaBase.getSecondaryChargesData()),
-                dragon.abilityLoopActive() || dragon instanceof SkrillEntity skrill && skrill.isLightningShieldActive(),
+        tracker.sample(Dragon.cooldown(dragon), Dragon.charges(dragon),
+                Dragon.channelling(dragon),
                 Util.getMillis(), 50);
     }
 
@@ -41,12 +37,11 @@ public final class CooldownHud {
         if (tracker != null) tracker.request(Util.getMillis());
     }
 
-    public static void notice(Component message) {
+    public static void notice(String key, String dragon) {
         var player = Minecraft.getInstance().player;
         if (tracker == null || player == null || player.getVehicle() != mount
-                || !(message.getContents() instanceof TranslatableContents contents)
-                || contents.getArgs().length != 1 || !mount.getDisplayName().equals(contents.getArgs()[0])) return;
-        switch (contents.getKey()) {
+                || !mount.getDisplayName().getString().equals(dragon)) return;
+        switch (key) {
             case "liberanimalium.ability.cooldown", "liberanimalium.ability.cannot_use",
                  "liberanimalium.ability.no_stamina", "liberanimalium.ability.not_bonded" -> tracker.refused();
         }
@@ -81,8 +76,8 @@ public final class CooldownHud {
         graphics.fill(left+6,y+6,left+9,y+8,accent);
         graphics.fill(left+5,y+9,left+10,y+10,accent);
         graphics.drawString(client.font,label,left+12,y+2,0xffeeeaf4);
-        int maximum=mount.getEntityData().get(FaunaBase.getSecondaryCooldownMaxData());
-        int remaining=mount.getEntityData().get(FaunaBase.getSecondaryCooldownData());
+        int maximum=Dragon.cooldownLength(mount);
+        int remaining=Dragon.cooldown(mount);
         graphics.fill(left+4,y+13,right-2,y+15,0xff363549);
         if(maximum>0 && remaining>0){
             int span=right-left-6;

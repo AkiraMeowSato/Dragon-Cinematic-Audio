@@ -1,8 +1,8 @@
 package personal.dragonaudio;
 
-import net.magister.bookofdragons.entity.base.dragon.DragonBase;
 import net.magister.liberanimalium.attack.runtime.AttackPhaseClock;
-import net.magister.liberanimalium.chassis.component.ranged.OmniAttackHandler;
+import net.magister.liberanimalium.body.combat.Combat;
+import net.magister.liberanimalium.chassis.FaunaCreature;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -12,12 +12,13 @@ final class ChargeHud {
     private static final Component PLASMA = Component.translatable("hud.dragon_cinematic_audio.plasma_charge");
     private static final Component CHARGING = Component.translatable("hud.dragon_cinematic_audio.attack_charge");
     private static final Component FULL = Component.translatable("hud.dragon_cinematic_audio.full_charge");
-    private DragonBase mount;
+    private FaunaCreature mount;
     private float previous, current;
     private boolean plasma;
 
     void tick(Minecraft client) {
-        if (client.player == null || !(client.player.getVehicle() instanceof DragonBase dragon)
+        var dragon = client.player == null ? null : Dragon.of(client.player.getVehicle());
+        if (dragon == null
                 || !dragon.isAlive() || dragon.getControllingPassenger() != client.player) {
             clear();
             return;
@@ -27,11 +28,11 @@ final class ChargeHud {
         previous = mount == dragon && progress >= current ? current : progress;
         current = progress;
         mount = dragon;
-        plasma = "bookofdragons:fury_bolt".equals(dragon.componentRegistry.get(OmniAttackHandler.class).getAttackId().toString());
+        plasma = Dragon.plasma(Dragon.species(dragon).attack());
     }
 
-    static float progress(DragonBase dragon) {
-        var attack = dragon.componentRegistry.get(OmniAttackHandler.class);
+    static float progress(FaunaCreature dragon) {
+        var attack = Combat.weaponOf(dragon);
         if (attack == null || !attack.isCharging() || attack.chargeTicks() <= 0
                 || attack.phaseClock().phase() != AttackPhaseClock.Phase.CHARGE) {
             return -1;

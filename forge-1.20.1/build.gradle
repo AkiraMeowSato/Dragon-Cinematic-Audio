@@ -6,7 +6,7 @@ plugins {
 }
 apply plugin: 'org.spongepowered.mixin'
 
-version = '1.7.0'
+version = '1.7.1'
 group = 'personal.dragonaudio'
 base.archivesName = 'dragon-cinematic-audio-forge-1.20.1'
 java { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
@@ -34,8 +34,8 @@ configurations {
 dependencies {
     bundled 'javazoom:jlayer:1.0.1'
     minecraft 'net.minecraftforge:forge:1.20.1-47.4.28'
-    implementation fg.deobf('curse.maven:book-of-dragons-1413424:9692305')
-    implementation fg.deobf('curse.maven:fauna-engine-1766276:9692279')
+    implementation fg.deobf('curse.maven:book-of-dragons-1413424:10636921')
+    implementation fg.deobf('curse.maven:fauna-engine-1766276:10638684')
     annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
 }
 mixin {

@@ -6,12 +6,11 @@ import java.util.*;
 final class Swaps {
     record Choice(Library.Clip clip, String event, boolean silent) {}
     record Slot(String key, String sound, List<String> uses) {
-        String label() { return String.join(" / ", uses.stream().map(Console::label).toList()); }
+        String label() { return String.join(" / ", uses.stream().map(use -> Console.label(use.replace("_loop", ""))).toList()); }
     }
-    // The engine holds these as continuous layers, so there is no single sound to exchange.
-    private static final Set<String> HELD = Set.of("dive_start", "dive_loop", "dive_end", "breath_start", "breath_loop",
-            "breath_end", "ability_start", "ability_loop", "ability_end");
-    private static final Set<String> EFFECTS = Set.of("flap", "bite", "charge", "shoot", "blast", "ignition", "sting");
+    // Parts of a longer sound. Breath and ability are replaced as a whole through their middle part.
+    private static final Set<String> HELD = Set.of("dive_start", "dive_loop", "dive_end", "breath_start", "breath_end", "ability_start", "ability_end");
+    private static final Set<String> EFFECTS = Set.of("flap", "bite", "charge", "shoot", "blast", "ignition", "sting", "breath_loop", "ability_loop");
     private static final Map<String, Map<String, Slot>> SLOTS = new HashMap<>();
     /** Sounds from outside Book of Dragons that some dragon uses, such as polar bear growls. */
     static final Set<String> BORROWED = new HashSet<>();
@@ -19,7 +18,8 @@ final class Swaps {
         for (var species : Profiles.BY_ID.values()) {
             var bySound = new LinkedHashMap<String, Slot>();
             species.sounds().forEach((key, sound) -> {
-                if (HELD.contains(key)) return;
+                // A dragon with its own breath sound never plays the plain shot.
+                if (HELD.contains(key) || key.equals("shoot") && species.sounds().containsKey("breath_loop")) return;
                 bySound.computeIfAbsent(sound, s -> new Slot(key, s, new ArrayList<>())).uses().add(key);
                 if (!sound.startsWith("bookofdragons:")) BORROWED.add(sound);
             });
@@ -32,6 +32,23 @@ final class Swaps {
 
     static Collection<Slot> slots(Profiles.Species species) { return SLOTS.get(species.folder()).values(); }
     static Slot slot(Profiles.Species species, String sound) { return SLOTS.get(species.folder()).get(sound); }
+    /** The one species that uses a Book of Dragons sound, or null when several share it. */
+    static Profiles.Species only(String sound) {
+        if (!sound.startsWith("bookofdragons:")) return null;
+        Profiles.Species found = null;
+        for (var species : Profiles.BY_ID.values()) if (SLOTS.get(species.folder()).containsKey(sound)) {
+            if (found != null) return null;
+            found = species;
+        }
+        return found;
+    }
+    /** Whether a sound opens or closes a breath or ability sound that was replaced as a whole. */
+    static boolean edge(DragonClient app, String sound) {
+        for (var species : Profiles.BY_ID.values()) for (String part : List.of("breath", "ability"))
+            if (sound.equals(species.sounds().get(part + "_start")) || sound.equals(species.sounds().get(part + "_end")))
+                return replaced(app, species, part + "_loop");
+        return false;
+    }
     static boolean vocal(String key) { return !EFFECTS.contains(key); }
 
     /** The stored choice for a slot, falling back to a whole-voice choice. Null keeps the original. */
@@ -74,7 +91,7 @@ final class Swaps {
     }
     static boolean replaced(DragonClient app, Profiles.Species species, String key) {
         String sound = species.sounds().get(key);
-        return sound != null && pool(stored(app.cfg, species, slot(species, sound))).stream().anyMatch(s -> read(app, s) != null);
+        return sound != null && slot(species, sound) != null && pool(stored(app.cfg, species, slot(species, sound))).stream().anyMatch(s -> read(app, s) != null);
     }
     static Choice find(DragonClient app, Profiles.Species species, Slot slot) {
         if (slot == null || app.cfg.swaps.isEmpty()) return null;

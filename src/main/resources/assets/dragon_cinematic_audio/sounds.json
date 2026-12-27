@@ -1146,5 +1146,50 @@
         "name": "dragon_cinematic_audio:music/deep_stone"
       }
     ]
+  },
+  "light_fury_friendly": {
+    "sounds": [
+      {
+        "name": "dragon_cinematic_audio:night_fury_friendly",
+        "attenuation_distance": 26,
+        "pitch": 1.14
+      }
+    ]
+  },
+  "light_fury_warning": {
+    "sounds": [
+      {
+        "name": "dragon_cinematic_audio:night_fury_warning",
+        "attenuation_distance": 26,
+        "pitch": 1.14
+      }
+    ]
+  },
+  "light_fury_sleepy": {
+    "sounds": [
+      {
+        "name": "dragon_cinematic_audio:night_fury_sleepy",
+        "attenuation_distance": 26,
+        "pitch": 1.14
+      }
+    ]
+  },
+  "dive/light_fury_loop": {
+    "sounds": [
+      {
+        "name": "dragon_cinematic_audio:dive/night_fury_loop",
+        "attenuation_distance": 32,
+        "pitch": 1.14
+      }
+    ]
+  },
+  "dive/light_fury_pullout": {
+    "sounds": [
+      {
+        "name": "dragon_cinematic_audio:dive/night_fury_pullout",
+        "attenuation_distance": 32,
+        "pitch": 1.14
+      }
+    ]
   }
 }

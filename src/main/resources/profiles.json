@@ -17,7 +17,30 @@
       "blast": "minecraft:entity.dragon_fireball.explode",
       "dive_start": "bookofdragons:nightfury_dive_start",
       "dive_loop": "dragon_cinematic_audio:dive/night_fury_loop",
-      "dive_end": "dragon_cinematic_audio:dive/night_fury_pullout"
+      "dive_end": "dragon_cinematic_audio:dive/night_fury_pullout",
+      "wary_flee": "bookofdragons:nightfury_roar"
+    }
+  },
+  "lightfury": {
+    "folder": "light_fury",
+    "attack": "light_fury_bolt",
+    "sounds": {
+      "idle": "bookofdragons:lightfury_idle",
+      "asleep": "bookofdragons:lightfury_sleep",
+      "hurt": "bookofdragons:lightfury_hurt",
+      "death": "bookofdragons:lightfury_death",
+      "roar": "bookofdragons:lightfury_roar",
+      "wary_flee": "bookofdragons:lightfury_roar",
+      "growl": "bookofdragons:lightfury_growl",
+      "pet": "bookofdragons:lightfury_pet",
+      "flap": "bookofdragons:medium_flap",
+      "bite": "bookofdragons:light_bite",
+      "charge": "minecraft:entity.guardian.attack",
+      "shoot": "bookofdragons:lightfury_fire",
+      "blast": "minecraft:entity.dragon_fireball.explode",
+      "dive_start": "bookofdragons:lightfury_dive_start",
+      "dive_loop": "dragon_cinematic_audio:dive/light_fury_loop",
+      "dive_end": "dragon_cinematic_audio:dive/light_fury_pullout"
     }
   },
   "deadlynadder": {
@@ -35,7 +58,8 @@
       "curious": "bookofdragons:deadlynadder_curious",
       "flap": "bookofdragons:medium_flap",
       "bite": "bookofdragons:light_bite",
-      "shoot": "minecraft:entity.blaze.shoot"
+      "shoot": "minecraft:entity.blaze.shoot",
+      "wary_flee": "bookofdragons:deadlynadder_roar"
     }
   },
   "monstrousnightmare": {
@@ -83,7 +107,8 @@
       "bite": "bookofdragons:heavy_bite",
       "charge": "minecraft:block.furnace.fire_crackle",
       "shoot": "bookofdragons:gronckle_fire",
-      "blast": "minecraft:entity.dragon_fireball.explode"
+      "blast": "minecraft:entity.dragon_fireball.explode",
+      "wary_flee": "minecraft:entity.polar_bear.warning"
     }
   },
   "hideous_zippleback": {
@@ -116,14 +141,22 @@
     "sounds": {
       "dive_loop": "dragon_cinematic_audio:dive/skrill_loop",
       "dive_end": "dragon_cinematic_audio:dive/skrill_pullout",
-      "idle": "minecraft:entity.polar_bear.ambient",
-      "asleep": "minecraft:block.beacon.ambient",
-      "hurt": "minecraft:entity.polar_bear.hurt",
-      "death": "minecraft:entity.polar_bear.death",
-      "roar": "minecraft:entity.polar_bear.warning",
+      "idle": "bookofdragons:skrill_idle",
+      "asleep": "bookofdragons:skrill_sleep",
+      "hurt": "bookofdragons:skrill_hurt",
+      "death": "bookofdragons:skrill_death",
+      "roar": "bookofdragons:skrill_roar",
+      "friendly": "bookofdragons:skrill_approachable",
+      "wary_fight": "bookofdragons:skrill_wary_fight",
+      "wary_flee": "bookofdragons:skrill_wary_flee",
+      "pet": "bookofdragons:skrill_pet",
+      "ability_loop": "bookofdragons:skrill_ability_loop",
+      "ability_end": "bookofdragons:skrill_ability_end",
       "flap": "bookofdragons:medium_flap",
       "bite": "minecraft:item.trident.hit",
-      "shoot": "bookofdragons:skrill_fire"
+      "breath_start": "bookofdragons:skrill_breath_start",
+      "breath_loop": "bookofdragons:skrill_breath_loop",
+      "breath_end": "bookofdragons:skrill_breath_end"
     }
   },
   "whispering_death": {

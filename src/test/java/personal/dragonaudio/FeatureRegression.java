@@ -66,7 +66,7 @@ public class FeatureRegression {
         check(count > 80, "all " + count + " registered recordings are packaged");
         check(Swaps.BORROWED.contains("minecraft:entity.polar_bear.ambient"), "vanilla sounds used by dragons can be replaced");
         for (var p : Profiles.BY_ID.values()) for (var slot : Swaps.slots(p))
-            if (slot.key().startsWith("dive_") || slot.key().endsWith("_loop")) throw new AssertionError("Held layer offered: " + slot);
+            if (slot.key().startsWith("dive_") || slot.key().matches("(breath|ability)_(start|end)")) throw new AssertionError("Held layer offered: " + slot);
         var hob = Profiles.BY_ID.get("hobgobbler");
         check(Swaps.slot(hob, hob.sounds().get("pet")).key().equals("idle_settled"), "shared sounds form one stable slot");
         var cfg = new Settings();
@@ -80,12 +80,28 @@ public class FeatureRegression {
         var saved = Settings.JSON.fromJson(Settings.JSON.toJson(cfg), Settings.class).repair();
         check(saved.swaps.equals(cfg.swaps) && Settings.JSON.fromJson("{\"values\":{}}", Settings.class).repair().swaps.isEmpty(),
                 "choices persist and older settings files still load");
+        breath();
         mixes(Swaps.slot(skrill, skrill.sounds().get("hurt")));
         nature();
         songs();
         check(Ambience.exposure(0, 70, 63) == 0 && Ambience.exposure(0, 200, 63) == 1 && Ambience.exposure(1, 64, 63) == 1, "height and biome drive mountain ambience");
     }
 
+    static void breath() {
+        for (var p : Profiles.BY_ID.values()) {
+            var keys = Swaps.slots(p).stream().map(Swaps.Slot::key).toList();
+            boolean own = p.sounds().containsKey("breath_loop");
+            if (own != keys.contains("breath_loop") || own && keys.contains("shoot")) throw new AssertionError(p.folder() + " breath: " + keys);
+        }
+        check(true, "every breath sound is offered exactly once");
+        var light = Profiles.BY_ID.get("lightfury");
+        check(Dragon.plasma(light.attack()) && light.sounds().get("roar").equals("bookofdragons:lightfury_roar"), "the Light Fury is supported");
+        check(Profiles.BY_ID.get("skrill").sounds().values().stream().noneMatch(s -> s.contains("polar_bear")), "the Skrill uses its own voice");
+        check(Swaps.only("bookofdragons:skrill_roar").folder().equals("skrill") && Swaps.only("bookofdragons:medium_flap") == null
+                && Swaps.only("minecraft:entity.polar_bear.warning") == null, "only sounds of a single species count as its own");
+        var old = Settings.JSON.fromJson("{\"swaps\":{\"skrill.shoot\":\"clip:a.ogg\",\"night_fury.shoot\":\"clip:b.ogg\"}}", Settings.class).repair();
+        check(old.swaps.equals(Map.of("skrill.breath_loop", "clip:a.ogg", "night_fury.shoot", "clip:b.ogg")), "an older Skrill shot sound becomes its breath sound");
+    }
     static void mixes(Swaps.Slot slot) {
         String one = Swaps.toggle(null, "clip:a.ogg", slot), two = Swaps.toggle(one, "clip:b, c.ogg", slot), all = Swaps.with(two, List.of("clip:d.ogg", "clip:a.ogg"), slot);
         check(one.equals("clip:a.ogg") && Swaps.pool(all).equals(List.of("clip:a.ogg", "clip:b, c.ogg", "clip:d.ogg")), "sounds can be added to a mix without doubling up");

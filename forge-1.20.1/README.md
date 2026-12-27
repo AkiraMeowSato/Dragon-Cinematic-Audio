@@ -1,6 +1,6 @@
 # Dragon Cinematic Audio for Forge
 
-This client-side edition targets Minecraft Java 1.20.1, Java 17, Forge 47.4.x, Book of Dragons 1.4.2 for 1.20.1 and FAUNA Engine 1.3 for Forge.
+This client-side edition targets Minecraft Java 1.20.1, Java 17, Forge 47.4.x, Book of Dragons 1.4.3 for 1.20.1 and FAUNA Engine 1.4 for Forge.
 
 Install the compatible Book of Dragons and FAUNA Engine files in the Forge client, then add the Dragon Cinematic Audio Forge JAR to its mods folder. For multiplayer, join a server running the matching dragon mods. The audio addon is installed on the client.
 
