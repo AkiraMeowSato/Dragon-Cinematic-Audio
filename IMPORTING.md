@@ -24,9 +24,31 @@ Click **+** next to a sound to add it to a mix instead of replacing everything. 
 
 You can also drop several files or a folder onto the list. They join the sounds you already picked.
 
-**Whole voice** gives one dragon all the calls of another. **Reset** brings the original back.
+**Whole voice** gives one dragon all the calls of another, or a baby version of its own. **Reset** brings the original back.
+
+The slider beside each sound sets its volume. Your own files are matched in loudness first, so they should already be close.
+
+### One dragon only
+
+Click the dragon's name at the top of the **Dragons** tab. Your tamed or named dragons nearby are at the top of the list as "Only ...". Sounds you choose there belong to that one dragon. Everything you don't change follows its species.
+
+### Breaths with a start and an end
+
+Dragons with a breath or held ability have three sounds for it: the start, the middle and the end. The middle is held for as long as the attack lasts. When you replace the middle, the original start and end go quiet. Click them to pick your own, or to bring the originals back.
+
+### Finding a sound
+
+Heard something you want to change? Click **What did I just hear?** at the bottom of the **Dragons** tab. It lists the last sounds, newest first, and says whether each came from your files, this mod, Book of Dragons or Minecraft. Click one to change it.
 
 This also works for dragons that use vanilla sounds. Changing the Gronckle's roar doesn't change polar bears.
+
+## Sound packs
+
+Open **Library → Sound packs…** and choose **Save my dragon sounds as a pack**. You get one zip file with your choices, volumes and the audio files they use. Songs are left out unless you pick **Save everything, songs too**. Sounds that belong to a single dragon are never included.
+
+To use a pack, drop the zip onto the screen. It changes the dragon sounds it contains and leaves the rest alone. **Undo the last pack** brings your earlier choices back.
+
+Only share recordings you're allowed to share.
 
 ## File types
 

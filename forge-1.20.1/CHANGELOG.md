@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.8.0
+
+### New
+- The Night Fury's dive whistle is back, in its own voice from Book of Dragons. It starts once a fast dive has lasted about two seconds, or right away at top dive speed, and closes when the dragon pulls out. The Light Fury has it too. Turn it off or change its volume under Settings > Flight.
+- Dive sounds can be replaced in the Dragons tab: the whistle, the rushing air and the pullout.
+- Every dragon sound has its own volume slider, from silent to 200%. Only your own files can go louder than full volume.
+- Your own files are matched in loudness, so a quiet recording and a loud one play about equally loud. Turn this off under Settings > Combat.
+- Sound packs: save your dragon sounds as one file, share it, and drop someone else's onto the screen to use it. The last pack can be undone.
+- One dragon can have its own sounds. Click the dragon's name in the Dragons tab and pick one of yours nearby.
+- Breath and ability sounds can have a separate start and end.
+- "What did I just hear?" in the Dragons tab lists the last sounds and where they came from. Click one to change it.
+- Every species has a baby voice with chirps, squeaks, coos and small growls. Pick it under Whole voice in the Dragons tab, for a species or for one dragon. Book of Dragons has no baby dragons of its own yet.
+- The Light Fury has its own friendly, warning, sleepy and dive sounds, and its cloak can be heard.
+- Optional: small pitch changes on your own sounds, and the plasma hum and crack under them. Both are off unless you turn them on.
+
+### Fixed
+- The Night Fury's own dive sound had been replaced by plain wind since 1.5.0.
+- Your own sleeping sounds play at the pitch they were recorded in.
+
 ## 1.7.1
 
 ### New

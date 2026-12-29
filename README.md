@@ -18,7 +18,7 @@ Install Book of Dragons, FAUNA Engine, and their required dependencies in your c
 
 Press F8 in game to open the soundtrack and audio library. The controls in Minecraft's Controls menu let you rebind the shortcut. Adjust master, channel, and species volumes, dive intensity, conversation frequency, music timing, and HUD indicators there.
 
-Add songs with **+ Add songs…** or drop files and folders onto the screen. Use the **Dragons** tab to replace any dragon sound, or give it several that take turns. MP3, OGG and WAV need no extra software. See IMPORTING.md for the full guide.
+Add songs with **+ Add songs…** or drop files and folders onto the screen. Use the **Dragons** tab to replace any dragon sound, change its volume, give it several that take turns, or give one dragon sounds of its own. **Library > Sound packs** saves your dragon sounds as one file to share. MP3, OGG and WAV need no extra software. See IMPORTING.md for the full guide.
 
 ## Uninstalling
 

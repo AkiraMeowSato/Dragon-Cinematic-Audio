@@ -4,7 +4,7 @@ This client-side edition targets Minecraft Java 1.20.1, Java 17, Forge 47.4.x, B
 
 Install the compatible Book of Dragons and FAUNA Engine files in the Forge client, then add the Dragon Cinematic Audio Forge JAR to its mods folder. For multiplayer, join a server running the matching dragon mods. The audio addon is installed on the client.
 
-F8 opens the audio settings and local library. Settings are stored under config/dragon_cinematic_audio/config. Add songs with + Add songs… or drop files and folders onto the screen, and use the Dragons tab to replace any dragon sound, or give it several that take turns. MP3, OGG and WAV need no extra software. See IMPORTING.md for the full guide. The Controls screen can rebind the audio shortcuts. Book of Dragons and FAUNA Engine are required.
+F8 opens the audio settings and local library. Settings are stored under config/dragon_cinematic_audio/config. Add songs with + Add songs… or drop files and folders onto the screen, and use the Dragons tab to replace any dragon sound, change its volume, or give one dragon sounds of its own. MP3, OGG and WAV need no extra software. See IMPORTING.md for the full guide. The Controls screen can rebind the audio shortcuts. Book of Dragons and FAUNA Engine are required.
 
 The secondary ability HUD estimates elapsed time from replicated cooldown values and measured latency. It waits for a server update when its estimate expires.
 

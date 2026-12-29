@@ -8,9 +8,10 @@ final class Swaps {
     record Slot(String key, String sound, List<String> uses) {
         String label() { return String.join(" / ", uses.stream().map(use -> Console.label(use.replace("_loop", ""))).toList()); }
     }
-    // Parts of a longer sound. Breath and ability are replaced as a whole through their middle part.
-    private static final Set<String> HELD = Set.of("dive_start", "dive_loop", "dive_end", "breath_start", "breath_end", "ability_start", "ability_end");
-    private static final Set<String> EFFECTS = Set.of("flap", "bite", "charge", "shoot", "blast", "ignition", "sting", "breath_loop", "ability_loop");
+    // Parts of the signature dive that come and go with the whistle itself.
+    private static final Set<String> HELD = Set.of("dive_start", "dive_whistle_end");
+    private static final Set<String> EFFECTS = Set.of("flap", "bite", "charge", "shoot", "blast", "ignition", "sting", "breath_start", "breath_loop", "breath_end",
+            "ability_start", "ability_loop", "ability_end", "dive_loop", "dive_end", "dive_whistle");
     private static final Map<String, Map<String, Slot>> SLOTS = new HashMap<>();
     /** Sounds from outside Book of Dragons that some dragon uses, such as polar bear growls. */
     static final Set<String> BORROWED = new HashSet<>();
@@ -23,11 +24,25 @@ final class Swaps {
                 bySound.computeIfAbsent(sound, s -> new Slot(key, s, new ArrayList<>())).uses().add(key);
                 if (!sound.startsWith("bookofdragons:")) BORROWED.add(sound);
             });
-            SLOTS.put(species.folder(), bySound);
+            // Calls come first on screen, then held attacks, then dives.
+            var ordered = new LinkedHashMap<String, Slot>();
+            bySound.values().stream().sorted(Comparator.comparingInt(slot -> slot.key().startsWith("dive_") ? 2 : slot.key().matches("(breath|ability)_.*") ? 1 : 0))
+                    .forEach(slot -> ordered.put(slot.sound(), slot));
+            SLOTS.put(species.folder(), ordered);
         }
     }
     /** What each call used last, so a mix does not repeat itself. */
     private static final Map<String, String> LAST = new HashMap<>();
+    /** A borrowed voice that is not another species: the dragon's own calls, as a hatchling would make them. */
+    static final String BABY = "baby";
+    static String hatchling(String folder, String key) {
+        return "event:dragon_cinematic_audio:baby/" + folder + "_" + switch (key) {
+            case "hurt", "wary_flee", "death" -> "squeak";
+            case "asleep", "rest" -> "coo";
+            case "roar", "growl", "wary_fight", "buck" -> "growl";
+            default -> "chirp";
+        };
+    }
     private Swaps() {}
 
     static Collection<Slot> slots(Profiles.Species species) { return SLOTS.get(species.folder()).values(); }
@@ -53,15 +68,39 @@ final class Swaps {
 
     /** The stored choice for a slot, falling back to a whole-voice choice. Null keeps the original. */
     static String stored(Settings cfg, Profiles.Species species, Slot slot) {
-        String own = cfg.swaps.get(species.folder() + "." + slot.key());
+        String value = raw(cfg, species, slot);
+        return original(slot).equals(value) ? null : value;
+    }
+    /** Like stored, but tells "the original, on purpose" apart from no choice. One dragon comes before its species. */
+    static String raw(Settings cfg, Profiles.Species species, Slot slot) {
+        if (species.self() != null) {
+            String value = raw(cfg, species.folder(), species.self(), slot);
+            if (value != null) return value;
+        }
+        return raw(cfg, species.folder(), species.folder(), slot);
+    }
+    private static String raw(Settings cfg, String folder, String owner, Slot slot) {
+        String own = cfg.swaps.get(owner + "." + slot.key());
         if (own != null) return own;
-        String donor = cfg.swaps.get(species.folder() + ".*");
+        String donor = cfg.swaps.get(owner + ".*");
         if (donor == null || !vocal(slot.key())) return null;
+        if (donor.equals(BABY)) return hatchling(folder, slot.key());
         for (var other : Profiles.BY_ID.values()) if (other.folder().equals(donor)) {
             for (String use : slot.uses()) if (other.sounds().containsKey(use)) return "event:" + other.sounds().get(use);
             return "event:" + other.sounds().get("idle");
         }
         return null;
+    }
+
+    /** The volume chosen for one sound, by any of the names it is used under. */
+    static float level(Settings cfg, Profiles.Species species, String key) {
+        if (cfg.levels.isEmpty() || species == null || key == null) return 1;
+        String sound = species.sounds().get(key);
+        var slot = sound == null ? null : slot(species, sound);
+        if (slot == null) return 1;
+        Double value = species.self() == null ? null : cfg.levels.get(species.self() + "." + slot.key());
+        if (value == null) value = cfg.levels.get(species.folder() + "." + slot.key());
+        return value == null ? 1 : (float)Clamp.value(value, 0, 2);
     }
 
     /** A stored choice is one sound, or several that take turns, one per line. */
@@ -100,7 +139,7 @@ final class Swaps {
     static Choice pick(DragonClient app, Profiles.Species species, Slot slot, String value) {
         var sounds = pool(value);
         if (sounds.size() < 2) return read(app, value);
-        String call = species.folder() + "." + slot.key();
+        String call = species.owner() + "." + slot.key();
         String sound = next(sounds.stream().filter(s -> read(app, s) != null).toList(), LAST.get(call), Mixer.RNG);
         if (sound != null) LAST.put(call, sound);
         return read(app, sound);

@@ -1150,45 +1150,584 @@
   "light_fury_friendly": {
     "sounds": [
       {
-        "name": "dragon_cinematic_audio:night_fury_friendly",
-        "attenuation_distance": 26,
-        "pitch": 1.14
+        "name": "dragon_cinematic_audio:light_fury_friendly",
+        "attenuation_distance": 26
       }
     ]
   },
   "light_fury_warning": {
     "sounds": [
       {
-        "name": "dragon_cinematic_audio:night_fury_warning",
-        "attenuation_distance": 26,
-        "pitch": 1.14
+        "name": "dragon_cinematic_audio:light_fury_warning",
+        "attenuation_distance": 26
       }
     ]
   },
   "light_fury_sleepy": {
     "sounds": [
       {
-        "name": "dragon_cinematic_audio:night_fury_sleepy",
-        "attenuation_distance": 26,
-        "pitch": 1.14
+        "name": "dragon_cinematic_audio:light_fury_sleepy",
+        "attenuation_distance": 26
       }
     ]
   },
   "dive/light_fury_loop": {
     "sounds": [
       {
-        "name": "dragon_cinematic_audio:dive/night_fury_loop",
-        "attenuation_distance": 32,
-        "pitch": 1.14
+        "name": "dragon_cinematic_audio:dive/light_fury_loop",
+        "attenuation_distance": 32
       }
     ]
   },
   "dive/light_fury_pullout": {
     "sounds": [
       {
-        "name": "dragon_cinematic_audio:dive/night_fury_pullout",
-        "attenuation_distance": 32,
-        "pitch": 1.14
+        "name": "dragon_cinematic_audio:dive/light_fury_pullout",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "light_fury_cloak": {
+    "sounds": [
+      {
+        "name": "dragon_cinematic_audio:light_fury_cloak",
+        "attenuation_distance": 26
+      }
+    ]
+  },
+  "light_fury_uncloak": {
+    "sounds": [
+      {
+        "name": "dragon_cinematic_audio:light_fury_uncloak",
+        "attenuation_distance": 26
+      }
+    ]
+  },
+  "baby/night_fury_chirp": {
+    "sounds": [
+      {
+        "name": "dragon_cinematic_audio:baby/night_fury_chirp_1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "dragon_cinematic_audio:baby/night_fury_chirp_2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "baby/night_fury_squeak": {
+    "sounds": [
+      {
+        "name": "dragon_cinematic_audio:baby/night_fury_squeak_1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "dragon_cinematic_audio:baby/night_fury_squeak_2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "baby/night_fury_coo": {
+    "sounds": [
+      {
+        "name": "dragon_cinematic_audio:baby/night_fury_coo_1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "dragon_cinematic_audio:baby/night_fury_coo_2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "baby/night_fury_growl": {
+    "sounds": [
+      {
+        "name": "dragon_cinematic_audio:baby/night_fury_growl_1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "dragon_cinematic_audio:baby/night_fury_growl_2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "baby/light_fury_chirp": {
+    "sounds": [
+      {
+        "name": "dragon_cinematic_audio:baby/light_fury_chirp_1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "dragon_cinematic_audio:baby/light_fury_chirp_2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "baby/light_fury_squeak": {
+    "sounds": [
+      {
+        "name": "dragon_cinematic_audio:baby/light_fury_squeak_1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "dragon_cinematic_audio:baby/light_fury_squeak_2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "baby/light_fury_coo": {
+    "sounds": [
+      {
+        "name": "dragon_cinematic_audio:baby/light_fury_coo_1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "dragon_cinematic_audio:baby/light_fury_coo_2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "baby/light_fury_growl": {
+    "sounds": [
+      {
+        "name": "dragon_cinematic_audio:baby/light_fury_growl_1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "dragon_cinematic_audio:baby/light_fury_growl_2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "baby/deadly_nadder_chirp": {
+    "sounds": [
+      {
+        "name": "dragon_cinematic_audio:baby/deadly_nadder_chirp_1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "dragon_cinematic_audio:baby/deadly_nadder_chirp_2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "baby/deadly_nadder_squeak": {
+    "sounds": [
+      {
+        "name": "dragon_cinematic_audio:baby/deadly_nadder_squeak_1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "dragon_cinematic_audio:baby/deadly_nadder_squeak_2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "baby/deadly_nadder_coo": {
+    "sounds": [
+      {
+        "name": "dragon_cinematic_audio:baby/deadly_nadder_coo_1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "dragon_cinematic_audio:baby/deadly_nadder_coo_2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "baby/deadly_nadder_growl": {
+    "sounds": [
+      {
+        "name": "dragon_cinematic_audio:baby/deadly_nadder_growl_1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "dragon_cinematic_audio:baby/deadly_nadder_growl_2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "baby/monstrous_nightmare_chirp": {
+    "sounds": [
+      {
+        "name": "dragon_cinematic_audio:baby/monstrous_nightmare_chirp_1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "dragon_cinematic_audio:baby/monstrous_nightmare_chirp_2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "baby/monstrous_nightmare_squeak": {
+    "sounds": [
+      {
+        "name": "dragon_cinematic_audio:baby/monstrous_nightmare_squeak_1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "dragon_cinematic_audio:baby/monstrous_nightmare_squeak_2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "baby/monstrous_nightmare_coo": {
+    "sounds": [
+      {
+        "name": "dragon_cinematic_audio:baby/monstrous_nightmare_coo_1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "dragon_cinematic_audio:baby/monstrous_nightmare_coo_2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "baby/monstrous_nightmare_growl": {
+    "sounds": [
+      {
+        "name": "dragon_cinematic_audio:baby/monstrous_nightmare_growl_1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "dragon_cinematic_audio:baby/monstrous_nightmare_growl_2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "baby/gronckle_chirp": {
+    "sounds": [
+      {
+        "name": "dragon_cinematic_audio:baby/gronckle_chirp_1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "dragon_cinematic_audio:baby/gronckle_chirp_2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "baby/gronckle_squeak": {
+    "sounds": [
+      {
+        "name": "dragon_cinematic_audio:baby/gronckle_squeak_1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "dragon_cinematic_audio:baby/gronckle_squeak_2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "baby/gronckle_coo": {
+    "sounds": [
+      {
+        "name": "dragon_cinematic_audio:baby/gronckle_coo_1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "dragon_cinematic_audio:baby/gronckle_coo_2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "baby/gronckle_growl": {
+    "sounds": [
+      {
+        "name": "dragon_cinematic_audio:baby/gronckle_growl_1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "dragon_cinematic_audio:baby/gronckle_growl_2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "baby/hideous_zippleback_chirp": {
+    "sounds": [
+      {
+        "name": "dragon_cinematic_audio:baby/hideous_zippleback_chirp_1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "dragon_cinematic_audio:baby/hideous_zippleback_chirp_2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "baby/hideous_zippleback_squeak": {
+    "sounds": [
+      {
+        "name": "dragon_cinematic_audio:baby/hideous_zippleback_squeak_1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "dragon_cinematic_audio:baby/hideous_zippleback_squeak_2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "baby/hideous_zippleback_coo": {
+    "sounds": [
+      {
+        "name": "dragon_cinematic_audio:baby/hideous_zippleback_coo_1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "dragon_cinematic_audio:baby/hideous_zippleback_coo_2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "baby/hideous_zippleback_growl": {
+    "sounds": [
+      {
+        "name": "dragon_cinematic_audio:baby/hideous_zippleback_growl_1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "dragon_cinematic_audio:baby/hideous_zippleback_growl_2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "baby/skrill_chirp": {
+    "sounds": [
+      {
+        "name": "dragon_cinematic_audio:baby/skrill_chirp_1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "dragon_cinematic_audio:baby/skrill_chirp_2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "baby/skrill_squeak": {
+    "sounds": [
+      {
+        "name": "dragon_cinematic_audio:baby/skrill_squeak_1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "dragon_cinematic_audio:baby/skrill_squeak_2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "baby/skrill_coo": {
+    "sounds": [
+      {
+        "name": "dragon_cinematic_audio:baby/skrill_coo_1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "dragon_cinematic_audio:baby/skrill_coo_2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "baby/skrill_growl": {
+    "sounds": [
+      {
+        "name": "dragon_cinematic_audio:baby/skrill_growl_1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "dragon_cinematic_audio:baby/skrill_growl_2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "baby/whispering_death_chirp": {
+    "sounds": [
+      {
+        "name": "dragon_cinematic_audio:baby/whispering_death_chirp_1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "dragon_cinematic_audio:baby/whispering_death_chirp_2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "baby/whispering_death_squeak": {
+    "sounds": [
+      {
+        "name": "dragon_cinematic_audio:baby/whispering_death_squeak_1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "dragon_cinematic_audio:baby/whispering_death_squeak_2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "baby/whispering_death_coo": {
+    "sounds": [
+      {
+        "name": "dragon_cinematic_audio:baby/whispering_death_coo_1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "dragon_cinematic_audio:baby/whispering_death_coo_2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "baby/whispering_death_growl": {
+    "sounds": [
+      {
+        "name": "dragon_cinematic_audio:baby/whispering_death_growl_1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "dragon_cinematic_audio:baby/whispering_death_growl_2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "baby/terrible_terror_chirp": {
+    "sounds": [
+      {
+        "name": "dragon_cinematic_audio:baby/terrible_terror_chirp_1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "dragon_cinematic_audio:baby/terrible_terror_chirp_2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "baby/terrible_terror_squeak": {
+    "sounds": [
+      {
+        "name": "dragon_cinematic_audio:baby/terrible_terror_squeak_1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "dragon_cinematic_audio:baby/terrible_terror_squeak_2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "baby/terrible_terror_coo": {
+    "sounds": [
+      {
+        "name": "dragon_cinematic_audio:baby/terrible_terror_coo_1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "dragon_cinematic_audio:baby/terrible_terror_coo_2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "baby/terrible_terror_growl": {
+    "sounds": [
+      {
+        "name": "dragon_cinematic_audio:baby/terrible_terror_growl_1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "dragon_cinematic_audio:baby/terrible_terror_growl_2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "baby/hobgobbler_chirp": {
+    "sounds": [
+      {
+        "name": "dragon_cinematic_audio:baby/hobgobbler_chirp_1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "dragon_cinematic_audio:baby/hobgobbler_chirp_2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "baby/hobgobbler_squeak": {
+    "sounds": [
+      {
+        "name": "dragon_cinematic_audio:baby/hobgobbler_squeak_1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "dragon_cinematic_audio:baby/hobgobbler_squeak_2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "baby/hobgobbler_coo": {
+    "sounds": [
+      {
+        "name": "dragon_cinematic_audio:baby/hobgobbler_coo_1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "dragon_cinematic_audio:baby/hobgobbler_coo_2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "baby/hobgobbler_growl": {
+    "sounds": [
+      {
+        "name": "dragon_cinematic_audio:baby/hobgobbler_growl_1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "dragon_cinematic_audio:baby/hobgobbler_growl_2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "baby/speed_stinger_chirp": {
+    "sounds": [
+      {
+        "name": "dragon_cinematic_audio:baby/speed_stinger_chirp_1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "dragon_cinematic_audio:baby/speed_stinger_chirp_2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "baby/speed_stinger_squeak": {
+    "sounds": [
+      {
+        "name": "dragon_cinematic_audio:baby/speed_stinger_squeak_1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "dragon_cinematic_audio:baby/speed_stinger_squeak_2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "baby/speed_stinger_coo": {
+    "sounds": [
+      {
+        "name": "dragon_cinematic_audio:baby/speed_stinger_coo_1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "dragon_cinematic_audio:baby/speed_stinger_coo_2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "baby/speed_stinger_growl": {
+    "sounds": [
+      {
+        "name": "dragon_cinematic_audio:baby/speed_stinger_growl_1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "dragon_cinematic_audio:baby/speed_stinger_growl_2",
+        "attenuation_distance": 20
       }
     ]
   }

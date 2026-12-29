@@ -9,15 +9,19 @@ final class Settings {
     static final Gson JSON = new GsonBuilder().setPrettyPrinting().create();
     static final Map<String,Double> DEFAULTS = new LinkedHashMap<>();
     static {
-        for (String key : ("master intensity wind fast_wind dive whistle wingbeats maneuvers environment voices voice_frequency social_frequency social_intensity impact explosion music_volume music_frequency voice_variety ambience wildlife insects cave_sounds distant_dragons").split(" ")) DEFAULTS.put(key, 1.0);
+        for (String key : ("master intensity wind fast_wind dive whistle wingbeats maneuvers environment voices voice_frequency social_frequency social_intensity impact explosion music_volume whistle_volume music_frequency voice_variety ambience wildlife insects cave_sounds distant_dragons").split(" ")) DEFAULTS.put(key, 1.0);
         DEFAULTS.put("max_conversations",2.0); DEFAULTS.put("crossfade_seconds",4.0);
         DEFAULTS.put("music_gap_seconds",80.0); DEFAULTS.put("reunion_cooldown_minutes",30.0);
-        for (String key : ("enabled environmental_wind emotions player_voices conversations plasma fire electrical abilities music autoplay contextual reunion shuffle now_playing attack_charge_bar ability_cooldown_timer").split(" ")) DEFAULTS.put(key,1.0);
-        for (String key : List.of("repeat","performance","debug","built_in_songs")) DEFAULTS.put(key,0.0);
+        for (String key : ("enabled environmental_wind emotions player_voices conversations plasma fire electrical abilities music autoplay contextual reunion shuffle now_playing attack_charge_bar ability_cooldown_timer dive_whistle match_loudness").split(" ")) DEFAULTS.put(key,1.0);
+        for (String key : List.of("repeat","performance","debug","built_in_songs","natural_variation","keep_plasma_layer")) DEFAULTS.put(key,0.0);
     }
     Map<String,Double> values = new HashMap<>();
     /** Species slot, e.g. skrill.roar or skrill.*, to a chosen replacement. */
     Map<String,String> swaps = new TreeMap<>();
+    /** Volume of single dragon sounds, by the same keys. 1 is unchanged, 2 is twice as loud. */
+    Map<String,Double> levels = new TreeMap<>();
+    /** Dragons with sounds of their own: "@" and the dragon's id, to its species and name. */
+    Map<String,String> dragons = new TreeMap<>();
     String preset = "Cinematic HTTYD", reunionTitle = "For the Dancing and the Dreaming";
     static Settings load(Path file,List<String> issues)throws IOException {
         try{
@@ -34,6 +38,12 @@ final class Settings {
         values.values().removeIf(Objects::isNull);
         if (swaps==null) swaps=new TreeMap<>();
         swaps.values().removeIf(Objects::isNull);
+        if (levels==null) levels=new TreeMap<>();
+        levels.values().removeIf(v->v==null||!Double.isFinite(v));
+        if (dragons==null) dragons=new TreeMap<>();
+        dragons.values().removeIf(Objects::isNull);
+        // This slider once was the only dive sound control. Someone who turned it off wants no whistle.
+        if(values.getOrDefault("whistle",1.0)<.05)values.putIfAbsent("dive_whistle",0.0);
         // Dragons that got their own breath sound keep what was chosen for the shot before.
         for(var species:Profiles.BY_ID.values())if(species.sounds().containsKey("breath_loop")){
             String shot=swaps.remove(species.folder()+".shoot");

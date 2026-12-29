@@ -51,7 +51,7 @@ final class Scene {
         boolean airborneFlap;
         int nativeLaunchTick=-100, projectileLaunchTick=-100;
         net.minecraft.client.resources.sounds.SoundInstance nativeFlap;
-        Actor(FaunaCreature d,Profiles.Species p){this.d=d;this.p=p;hp=d.getHealth();}
+        Actor(FaunaCreature d,Profiles.Species p){this.d=d;this.p=p.only(Dragon.id(d));hp=d.getHealth();}
     }
     private static final class Wing {
         Vec3 lastTip;
@@ -72,6 +72,10 @@ final class Scene {
         var p=Dragon.species(d);if(p!=null)actors.computeIfAbsent(d.getId(),id->new Actor(d,p));
     }
     float gain(Actor a,String channel,double scale){return (float)Math.clamp(scale*app.cfg.get(channel)*app.cfg.get("master")*app.cfg.get("intensity")*app.cfg.get(a.p.folder()+".volume"),0,1);}
+    /** The volume the player gave this one sound. */
+    float level(Actor a,String key){return Swaps.level(app.cfg,a.p,key);}
+    /** A small random pitch change for chosen sounds. Off unless the player wants it. */
+    float vary(){return 1+(Mixer.RNG.nextFloat()*2-1)*.12f*(float)app.cfg.get("natural_variation");}
     float tint(Actor a){return DragonVoice.pitch(a.d.getUUID(),app.cfg.get("voice_variety"));}
     DragonVoice.Tone tone(Actor a){return app.cfg.on("performance")?DragonVoice.Tone.PLAIN:DragonVoice.tone(a.d.getUUID(),app.cfg.get("voice_variety"));}
     /** A real animal closer to the sound than the dragon is the one that made it. */
@@ -92,7 +96,7 @@ final class Scene {
         return app.mixer.start(c,id,SoundSource.NEUTRAL,a.d,a.d.position(),false,false,priority,gain(a,channel,volume),a.d.isBaby()?1.10f:1,0);
     }
     void layer(Actor a,String cue,String generic,String fallback,String channel,double volume,double pitch,boolean relative,int priority){
-        String key=a.d.getId()+(cue.equals("flight.whistle")&&!relative?"/nearby/":"/")+cue;
+        String key=a.d.getId()+"/"+cue;
         var v=app.mixer.loops.get(key);
         Library.Clip clip;
         if(v!=null&&v.selectedFrom==app.index)clip=v.clip;
@@ -101,8 +105,33 @@ final class Scene {
             if(clip==null&&generic!=null)clip=app.index.pick(generic,Mixer.RNG);
             if(clip==null&&"flight.water_skim".equals(cue))clip=app.index.pick("environments.ocean",Mixer.RNG);
         }
-        v=app.mixer.loop(key,clip,fallback,relative?null:a.d,relative,priority,gain(a,channel,volume),(float)pitch);
-        if(v!=null)v.selectedFrom=app.index;
+        layer(a,key,clip,fallback,channel,volume,pitch,relative,priority,1);
+    }
+    private Mixer.Voice layer(Actor a,String key,Library.Clip clip,String fallback,String channel,double volume,double pitch,boolean relative,int priority,float slot){
+        boolean fresh=!app.mixer.loops.containsKey(key);
+        var v=app.mixer.loop(key,clip,fallback,relative?null:a.d,relative?Vec3.ZERO:a.d.position(),relative,priority,gain(a,channel,volume),(float)pitch,slot);
+        if(v==null)return null;
+        v.selectedFrom=app.index;
+        if(fresh)app.heard.tag(a.p,null);
+        return v;
+    }
+    /** A held dive sound the player can replace. Keeps one choice until the dive ends. */
+    private void dive(Actor a,String key,String slot,String cue,String channel,double volume,double pitch,boolean riding){
+        String id=a.d.getId()+(riding?"/":"/nearby/")+key;
+        var playing=app.mixer.loops.get(id);
+        Library.Clip clip;String event;
+        if(playing!=null&&playing.selectedFrom==app.index&&!playing.ending){clip=playing.clip;event=playing.event;}
+        else{
+            var swap=Swaps.find(app,a.p,slot);
+            if(swap!=null&&swap.silent())return;
+            clip=swap!=null?swap.clip():cue==null?null:asset(a,cue);
+            event=swap!=null?swap.event():a.p.sounds().get(slot);
+            if(playing!=null&&(!Objects.equals(playing.clip,clip)||!Objects.equals(playing.event,event)))app.mixer.cut(playing);
+        }
+        boolean chosen=clip!=null||!Objects.equals(event,a.p.sounds().get(slot));
+        boolean fresh=!app.mixer.loops.containsKey(id);
+        var v=layer(a,id,clip,event,channel,volume,chosen?1:pitch,riding,riding?70:51,level(a,slot));
+        if(v!=null){v.event=event;if(fresh)app.heard.tag(a.p,slot);}
     }
     void tick(){
         var mc=Minecraft.getInstance();var player=mc.player;int now=app.mixer.clock;
@@ -175,7 +204,7 @@ final class Scene {
         layer(a,"flight.fast_wind","effects.fast_wind",null,"fast_wind",Math.max(0,speed-.55)*.35,.88+.25*speed,true,52);
         layer(a,"flight.turbulence","effects.turbulence",null,"dive",dive*.55,.8+.45*dive,true,65);
         layer(a,"flight.pressure","effects.pressure",null,"dive",dive*.35,.72+.2*dive,true,64);
-        if(motion.diving)diveWhistle(a,dive,true);
+        diveSounds(a,motion,true);
         if(!app.cfg.on("performance")){
             layer(a,"flight.breathing",null,null,"voices",.12+.08*speed,.95+.1*speed,false,12);
             if(d.isSaddled())layer(a,"flight.harness","effects.harness",null,"maneuvers",.12*speed,1,true,10);
@@ -194,17 +223,39 @@ final class Scene {
             if(d.level().isRainingAt(d.blockPosition()))layer(a,"flight.rain","environments.rain",null,"environment",.22,1,true,18);
         }
     }
-    private void diveWhistle(Actor a,double intensity,boolean riding){
-        if(intensity<=0)return;
-        layer(a,"flight.whistle",null,a.p.sounds().get("dive_loop"),"whistle",
-                intensity*app.cfg.get("dive")*.86,.94+.14*intensity,riding,riding?70:51);
+    /** Rushing air for any dive. Night and Light Furies also scream once they cut through the air fast enough. */
+    private void diveSounds(Actor a,Motion m,boolean riding){
+        boolean scream=m.diving&&m.whistling&&whistles(a);
+        if(!scream)endWhistle(a,riding);
+        if(!m.diving||m.intensity<=0)return;
+        dive(a,"flight.whistle","dive_loop","flight.whistle","whistle",m.intensity*app.cfg.get("dive")*.86,.94+.14*m.intensity,riding);
+        if(!scream)return;
+        double pace=Math.clamp((m.speed-Motion.FAST)/(Motion.TOP-Motion.FAST),0,1);
+        dive(a,"flight.signature","dive_whistle",null,"whistle_volume",.55+.35*pace,.94+.16*pace,riding);
+    }
+    private boolean whistles(Actor a){
+        // An imported dive recording already is the whole dive.
+        return app.cfg.on("dive_whistle")&&a.p.sounds().containsKey("dive_whistle")&&!app.index.cues().containsKey(a.p.folder()+".flight.whistle");
+    }
+    /** The scream closes with its own ending, unless it was replaced. */
+    private void endWhistle(Actor a,boolean riding){
+        var loop=app.mixer.loops.get(a.d.getId()+(riding?"/":"/nearby/")+"flight.signature");
+        if(loop==null||loop.ending)return;
+        loop.fade(12);
+        if(!app.cfg.on("dive_whistle")||!Objects.equals(loop.event,a.p.sounds().get("dive_whistle")))return;
+        app.mixer.start(null,a.p.sounds().get("dive_whistle_end"),SoundSource.NEUTRAL,riding?null:a.d,riding?Vec3.ZERO:a.d.position(),riding,false,riding?83:56,
+                gain(a,"whistle_volume",.7),1,0,DragonVoice.Tone.PLAIN,1,false,level(a,"dive_whistle"));
+        app.heard.tag(a.p,"dive_whistle");
     }
     private void pullout(Actor a,double strength,boolean riding){
-        var loop=app.mixer.loops.get(a.d.getId()+(riding?"/":"/nearby/")+"flight.whistle");
-        if(loop!=null&&!loop.ending)loop.fade(12);
-        app.mixer.start(asset(a,"flight.pullout"),a.p.sounds().get("dive_end"),SoundSource.NEUTRAL,
+        var rush=app.mixer.loops.get(a.d.getId()+(riding?"/":"/nearby/")+"flight.whistle");
+        if(rush!=null&&!rush.ending)rush.fade(12);
+        var swap=Swaps.find(app,a.p,"dive_end");
+        if(swap!=null&&swap.silent())return;
+        app.mixer.start(swap!=null?swap.clip():asset(a,"flight.pullout"),swap!=null?swap.event():a.p.sounds().get("dive_end"),SoundSource.NEUTRAL,
                 null,riding?Vec3.ZERO:a.d.position(),riding,false,riding?84:57,
-                gain(a,"maneuvers",(.62+.33*strength)*app.cfg.get("dive")),(float)(.93+.16*strength),0);
+                gain(a,"maneuvers",(.62+.33*strength)*app.cfg.get("dive")),swap!=null?vary():(float)(.93+.16*strength),0,DragonVoice.Tone.PLAIN,1,false,level(a,"dive_end"));
+        app.heard.tag(a.p,"dive_end");
     }
     void maneuver(Actor a,String k){say(a,"flight."+k,null,"maneuvers",.65,56);}
     boolean attacks(Actor a){return switch(a.p.attack()){
@@ -244,7 +295,7 @@ final class Scene {
             boolean chosen=Swaps.replaced(app,a.p,"charge");
             if(charge){
                 boolean hum=plasma&&asset(a,base+"buildup")==null;
-                if(!chosen)layer(a,base+"buildup",null,plasma?"dragon_cinematic_audio:plasma_core":null,"impact",
+                if(!chosen||plasma&&app.cfg.on("keep_plasma_layer"))layer(a,base+"buildup",null,plasma?"dragon_cinematic_audio:plasma_core":null,"impact",
                         hum?.20+.45*progress:plasma?.72:.48,hum?.72+1.03*Math.pow(progress,.82):1,d==mount && plasma,68);
                 var own=hum?null:app.mixer.loops.get(d.getId()+"/"+base+"buildup");
                 if(own!=null)own.step=.6f;
@@ -261,6 +312,13 @@ final class Scene {
         String secondary = Dragon.ability(d);
         if (d instanceof NightfuryEntity && secondary != null && secondary.equals("lightning_strike")) {
             lightning(a, cooldown, now);
+        } else if(app.cfg.on("abilities")&&secondary!=null&&secondary.endsWith("cloak")){
+            special=d.isInvisible()||d.hasEffect(MobEffects.INVISIBILITY)||special;
+            if(a.primed&&special!=a.special){
+                String cue="abilities."+secondary.replace(':','.')+(special?".activate":".shutdown");
+                app.mixer.start(asset(a,cue),"dragon_cinematic_audio:light_fury_"+(special?"cloak":"uncloak"),SoundSource.NEUTRAL,d,d.position(),false,false,74,gain(a,"impact",.6),1,0);
+                if(special)ability="cloak";
+            }
         } else if(app.cfg.on("abilities")&&secondary!=null){
             String id=secondary.replace(':','.');
             if(a.primed&&((special&&!a.special)||(cooldown>a.lastAbility+1))){say(a,"abilities."+id+".activate",null,"impact",.7,74);ability=id;combat=140;app.score.duck=30;}
@@ -345,10 +403,11 @@ final class Scene {
             else if ("asleep".equals(cue) && fury && !Swaps.replaced(app, a.p, "pet")) fallback = AudioEffects.available(a.p.sounds().get("pet"));
             if (fallback == null) fallback = "breathing".equals(cue) ? "dragon_cinematic_audio:rest_breath" : "minecraft:entity.fox.sleep";
         }
-        float pitch = (swap != null ? .94f : small ? 1.13f : fury ? .81f : .68f) + Mixer.RNG.nextFloat() * .12f;
+        float pitch = swap != null ? vary() : (small ? 1.13f : fury ? .81f : .68f) + Mixer.RNG.nextFloat() * .12f;
         pitch *= tint(a);
         a.sleepVoice = app.mixer.start(clip, fallback, SoundSource.NEUTRAL, a.d, a.d.position(), false,
-                false, 15, gain(a, "voices", stage == 5 ? .26 : .19), pitch, 0, tone(a), 1, false);
+                false, 15, gain(a, "voices", stage == 5 ? .26 : .19), pitch, 0, tone(a), 1, false, level(a, "asleep"));
+        app.heard.tag(a.p, "asleep");
         a.nextSleep = now + 95 + Mixer.RNG.nextInt(125);
         if (a.sleepVoice != null) {
             sleepingVoice = a.sleepVoice;
@@ -375,24 +434,63 @@ final class Scene {
         return nearest;
     }
 
-    private final Map<String,Mixer.Voice> channels=new HashMap<>();
+    /** One breath or ability sound this mod is holding: an opening, a middle that lasts, and an ending. */
+    private static final class Held { Mixer.Voice start,middle; int wait; boolean silent; }
+    private final Map<String,Held> channels=new HashMap<>();
+    /** Whether any part of a held sound was replaced or has its own volume. */
+    private boolean held(Profiles.Species p,String part){
+        for(String stage:List.of("_start","_loop","_end"))if(Swaps.replaced(app,p,part+stage)||Swaps.level(app.cfg,p,part+stage)!=1)return true;
+        return part.equals("breath")&&!p.sounds().containsKey("breath_loop")&&Swaps.replaced(app,p,"shoot");
+    }
+    /** What to play for one part. Replacing the middle leaves out the original opening and ending, unless they were asked for. */
+    private Swaps.Choice part(Profiles.Species p,String part,String stage){
+        String key=part+stage;
+        if(key.equals("breath_loop")&&!p.sounds().containsKey(key))key="shoot";
+        String sound=p.sounds().get(key);var slot=sound==null?null:Swaps.slot(p,sound);
+        if(slot==null)return null;
+        String chosen=Swaps.raw(app.cfg,p,slot);
+        var choice=chosen==null?null:Swaps.pick(app,p,slot,chosen);
+        if(choice!=null)return choice;
+        return !stage.equals("_loop")&&Swaps.replaced(app,p,part+"_loop")?null:Swaps.read(app,Swaps.original(slot));
+    }
+    private Mixer.Voice part(FaunaCreature d,Actor a,String key,Swaps.Choice choice,boolean loop){
+        if(choice==null||choice.silent())return null;
+        var voice=app.mixer.start(choice.clip(),choice.event(),SoundSource.NEUTRAL,d,d.position(),false,loop,90,gain(a,"voices",1),loop?1:vary(),0,DragonVoice.Tone.PLAIN,1,false,level(a,key));
+        if(voice!=null)app.heard.tag(a.p,key);
+        return voice;
+    }
     /** Holds a chosen breath or ability sound for as long as the attack lasts. False hands it back to the original. */
-    boolean channel(FaunaCreature d,Profiles.Species p,String key,boolean on){
-        String id=d.getId()+"/"+key;var voice=channels.get(id);
-        if(voice!=null&&(!on||!app.mixer.voices.contains(voice))){
-            if(app.mixer.voices.contains(voice))voice.fade(4);
-            channels.remove(id);voice=null;
+    boolean channel(FaunaCreature d,String key,boolean on){
+        String part=key.substring(0,key.indexOf('_')),id=d.getId()+"/"+part;
+        var held=channels.get(id);
+        if(held==null&&!on)return false;
+        var p=Dragon.self(d);int now=app.mixer.clock;
+        boolean ours=held(p,part);
+        if(held!=null&&(!on||!ours)){
+            channels.remove(id);
+            for(var voice:Arrays.asList(held.start,held.middle))if(voice!=null&&app.mixer.voices.contains(voice))voice.fade(4);
+            var a=actors.get(d.getId());
+            if(!on&&ours&&a!=null&&d.isAlive())part(d,a,part+"_end",part(p,part,"_end"),false);
+            return false;
         }
-        if(!on||voice!=null)return voice!=null;
-        String use=p.sounds().containsKey(key)?key:key.equals("breath_loop")?"shoot":null;
-        var slot=use==null?null:Swaps.slot(p,p.sounds().get(use));
-        var swap=Swaps.find(app,p,slot);
-        if(swap==null)return false;
-        if(swap.silent())return true;
-        track(d);
-        boolean single=Swaps.pool(Swaps.stored(app.cfg,p,slot)).size()<2;
-        voice=app.mixer.start(swap.clip(),swap.event(),SoundSource.NEUTRAL,d,d.position(),false,single,90,gain(actors.get(d.getId()),"voices",1),1,0);
-        if(voice!=null){voice.step=.5f;channels.put(id,voice);}
+        if(!ours)return false;
+        track(d);var a=actors.get(d.getId());
+        if(held==null){
+            channels.put(id,held=new Held());
+            var opening=part(p,part,"_start");
+            held.start=part(d,a,part+"_start",opening,false);
+            // A recording's length is known, so the middle can slide in just before it ends.
+            if(held.start!=null){held.start.step=.5f;held.wait=now+(opening.clip()!=null?(int)Math.min(160,opening.clip().seconds()*20-3):100);}
+        }
+        if(held.start!=null&&now<held.wait&&app.mixer.voices.contains(held.start))return true;
+        if(held.middle!=null&&app.mixer.voices.contains(held.middle)||held.silent)return true;
+        var middle=part(p,part,"_loop");
+        if(middle==null)return true;
+        held.silent=middle.silent();
+        String use=part.equals("breath")&&!p.sounds().containsKey("breath_loop")?"shoot":part+"_loop";
+        boolean single=Swaps.pool(Swaps.stored(app.cfg,p,Swaps.slot(p,p.sounds().get(use)))).size()<2;
+        held.middle=part(d,a,use,middle,single);
+        if(held.middle!=null)held.middle.step=.5f;
         return true;
     }
 
@@ -401,7 +499,7 @@ final class Scene {
     private final Map<Vec3,Integer> blasts=new HashMap<>();
     private void aim(AttackProjectileEntity p,int now){
         var last=bolts.get(p.getId());
-        var species=last!=null?last.species:Dragon.species(p.getOwner());
+        var species=last!=null?last.species:Dragon.self(p.getOwner());
         if(species!=null)bolts.put(p.getId(),new Bolt(species,p.position(),p.getDeltaMovement().length(),now));
     }
     /** The dragon whose shot just exploded here, or null for any other explosion. */
@@ -419,7 +517,8 @@ final class Scene {
         blasts.put(at,now);
         var swap=Swaps.find(app,p,"blast");
         if(swap!=null&&!swap.silent())app.mixer.start(swap.clip(),swap.event(),SoundSource.NEUTRAL,null,at,false,false,92,
-                (float)(app.cfg.get("master")*app.cfg.get("impact")*app.cfg.get("explosion")*app.cfg.get(p.folder()+".volume")),1,0,DragonVoice.Tone.PLAIN,3,false);
+                (float)(app.cfg.get("master")*app.cfg.get("impact")*app.cfg.get("explosion")*app.cfg.get(p.folder()+".volume")),vary(),0,DragonVoice.Tone.PLAIN,3,false,Swaps.level(app.cfg,p,"blast"));
+        if(swap!=null&&!swap.silent())app.heard.tag(p,"blast");
         return true;
     }
 
@@ -459,7 +558,7 @@ final class Scene {
             Motion dive=a.nearbyDive;
             double prior=dive.intensity;
             var edge=dive.sample(true,Dragon.pose(dragon,PoseFlag.GLIDING),false,false,dragon.getXRot(),delta.x,delta.y,delta.z);
-            if(dive.diving)diveWhistle(a,dive.intensity,false);
+            diveSounds(a,dive,false);
             if(edge.pullout())pullout(a,prior,false);
         }
         double closing = Double.isNaN(a.passRange) ? 0 : a.passRange - range;
@@ -606,7 +705,8 @@ final class Scene {
                 else{
                     var clip=asset(a,k+"release");
                     var voice=app.mixer.start(clip,"dragon_cinematic_audio:plasma_blast",SoundSource.NEUTRAL,
-                            d,d.position(),false,false,85,gain(a,"impact",.45+.5*scale),1.16f-.28f*scale,0);
+                            d,d.position(),false,false,85,gain(a,"impact",.45+.5*scale),1.16f-.28f*scale,0,DragonVoice.Tone.PLAIN,1,false,level(a,"shoot"));
+                    app.heard.tag(a.p,"shoot");
                     if(voice!=null&&voice.clip!=null)a.projectileLaunchTick=app.mixer.clock;
                 }
             } else if(!Swaps.replaced(app,a.p,"shoot"))say(a,k+"release",null,"impact",.45+.5*scale,85);

@@ -19,6 +19,12 @@ final class Dragon {
         var key = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
         return key != null && key.getNamespace().equals("bookofdragons") ? Profiles.BY_ID.get(key.getPath()) : null;
     }
+    /** The species as this one dragon uses it, with its own sounds if it was given any. */
+    static Profiles.Species self(Entity entity) {
+        var species = species(entity);
+        return species == null ? null : species.only(id(entity));
+    }
+    static String id(Entity entity) { return "@" + entity.getUUID(); }
     static FaunaCreature of(Entity entity) { return species(entity) == null ? null : (FaunaCreature) entity; }
     /** Night Furies and Light Furies charge and fire the same kind of bolt. */
     static boolean plasma(String attack) { return attack.equals("fury_bolt") || attack.equals("light_fury_bolt"); }

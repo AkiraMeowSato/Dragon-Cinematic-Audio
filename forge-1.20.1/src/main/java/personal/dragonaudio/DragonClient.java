@@ -30,7 +30,7 @@ public final class DragonClient {
     final ExecutorService io=Executors.newSingleThreadExecutor(r->{Thread t=new Thread(r,"Dragon audio library");t.setDaemon(true);return t;});
     private final ChargeHud chargeHud=new ChargeHud();
     Settings cfg=new Settings();Library.Index index=Library.Index.empty();
-    final Mixer mixer=new Mixer();final Scene scene=new Scene(this);final Score score=new Score(this);final Ambience ambience=new Ambience(this);
+    final Mixer mixer=new Mixer();final Scene scene=new Scene(this);final Score score=new Score(this);final Ambience ambience=new Ambience(this);final Heard heard=new Heard();
     private final List<Path> queued=new ArrayList<>();
     Object level;boolean initialized,busy;String status="Opening library";
     final String[] names={"player","reunion","pause","next","previous","debug"};
@@ -67,12 +67,51 @@ public final class DragonClient {
         if(busy)queued.addAll(files);
         else scan(issues->library.importFiles(files,issues),false);
     }
+    void export(boolean songs,java.util.function.Consumer<String> done){
+        var snapshot=Settings.JSON.fromJson(Settings.JSON.toJson(cfg),Settings.class).repair();var clips=index;
+        io.execute(()->{
+            String result;
+            try{
+                String name=(songs?"dragon sounds and songs ":"dragon sounds ")+java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH-mm"))+".zip";
+                Packs.write(library.packs().resolve(name),library,clips,snapshot,songs);
+                net.minecraft.Util.getPlatform().openFile(library.packs().toFile());
+                result="Pack saved: "+name;
+            }catch(Exception ex){result="Pack not saved. "+ex.getMessage();}
+            String shown=result;Minecraft.getInstance().execute(()->done.accept(shown));
+        });
+    }
+    private record Undo(Map<String,String> swaps,Map<String,Double> levels){}
+    /** Adds a pack's sounds. Dragon sounds the pack does not mention stay as they are. */
+    void use(Path pack,java.util.function.Consumer<String> done){
+        String before=Settings.JSON.toJson(new Undo(cfg.swaps,cfg.levels));
+        scan(issues->{
+            try{
+                var result=Packs.read(pack,library,issues);
+                Settings.atomic(library.config.resolve("before-pack.json"),before);
+                Minecraft.getInstance().execute(()->{
+                    cfg.swaps.putAll(result.swaps());cfg.levels.putAll(result.levels());save();
+                    done.accept("Pack added: "+result.swaps().size()+" dragon sound"+(result.swaps().size()==1?"":"s")+", "+result.files()+" file"+(result.files()==1?"":"s")+". You can undo it under Sound packs.");
+                });
+            }catch(Exception ex){
+                issues.add(pack.getFileName()+": "+ex.getMessage());
+                Minecraft.getInstance().execute(()->done.accept("Pack not used. "+ex.getMessage()));
+            }
+        },false);
+    }
+    void undoPack(){
+        Path file=library.config.resolve("before-pack.json");
+        try{
+            var old=Settings.JSON.fromJson(Files.readString(file),Undo.class);
+            if(old==null||old.swaps()==null||old.levels()==null)return;
+            cfg.swaps=new TreeMap<>(old.swaps());cfg.levels=new TreeMap<>(old.levels());save();Files.deleteIfExists(file);
+        }catch(Exception ex){LogUtils.getLogger().warn("Undoing a sound pack",ex);}
+    }
     void save(){
         String data=Settings.JSON.toJson(cfg);io.execute(()->{try{Settings.atomic(library.config.resolve("settings.json"),data);}catch(Exception e){LogUtils.getLogger().warn("Saving dragon audio settings",e);}});
     }
     private record IncomingImpact(int due,Profiles.Species species,String attack,Vec3 position,double distance,String surface) {}
     private final List<IncomingImpact> incoming=new ArrayList<>();
-    void reset(){incoming.clear();ambience.clear();CooldownHud.clear();chargeHud.clear();score.reset();mixer.clear();scene.clear();level=null;}
+    void reset(){incoming.clear();heard.clear();ambience.clear();CooldownHud.clear();chargeHud.clear();score.reset();mixer.clear();scene.clear();level=null;}
     void tick(TickEvent.ClientTickEvent ev){
         if(ev.phase!=TickEvent.Phase.END)return;
         var mc=Minecraft.getInstance();
@@ -106,20 +145,47 @@ public final class DragonClient {
     public static boolean keepsChannel(net.minecraft.world.entity.LivingEntity entity,String key,boolean on){
         var app=instance;var dragon=app==null||!entity.level().isClientSide()?null:Dragon.of(entity);
         if(dragon==null)return on;
-        return !app.scene.channel(dragon,Dragon.species(dragon),key,on&&app.cfg.on("enabled"))&&on;
+        return !app.scene.channel(dragon,key,on&&app.cfg.on("enabled"))&&on;
     }
     public static boolean managesDive(net.minecraft.world.entity.Entity dragon){
         var player=Minecraft.getInstance().player;
-        return instance!=null && instance.cfg.on("enabled") && player!=null && (player.getVehicle()==dragon ||
+        return instance!=null && instance.cfg.on("enabled") && player!=null && (!instance.cfg.on("dive_whistle") || player.getVehicle()==dragon ||
                 (instance.scene.actors.containsKey(dragon.getId())&&player.distanceToSqr(dragon)<=32*32));
     }
     void sound(PlaySoundEvent ev){
         var s=ev.getSound();if(s==null||s instanceof Mixer.Voice||!cfg.on("enabled"))return;
+        replace(ev,s);
+        if(ev.getSound()==s)original(s);
+    }
+    /** Notes a sound this mod left alone, so the player can see where it came from. */
+    private void original(net.minecraft.client.resources.sounds.SoundInstance s){
+        if(Minecraft.getInstance().level==null)return;
+        String id=s.getLocation().toString();boolean dragons=s.getLocation().getNamespace().equals("bookofdragons");
+        if(!dragons&&(!s.getLocation().getPath().startsWith("entity.")||s.getLocation().getPath().matches("entity\\.player\\..*|.*\\.step")))return;
+        var body=s instanceof personal.dragonaudio.mixin.FollowingVoiceAccess voice?Dragon.of(voice.dca$body()):null;
+        Profiles.Species species=body!=null?Dragon.self(body):null;
+        if(species==null&&(dragons||Swaps.BORROWED.contains(id))){
+            var pos=new Vec3(s.getX(),s.getY(),s.getZ());
+            var near=scene.speaker(id,pos,!dragons,s.getSource());
+            if(near!=null&&(dragons||!scene.rival(s.getLocation(),pos,near.d.distanceToSqr(pos))))species=near.p;
+            else if(dragons)species=Swaps.only(id);
+        }
+        var slot=species==null?null:Swaps.slot(species,id);
+        heard.note(species,slot==null?null:slot.key(),null,id);
+    }
+    private void replace(PlaySoundEvent ev,net.minecraft.client.resources.sounds.SoundInstance s){
         if(s.getSource()==SoundSource.MUSIC&&(score.voice!=null||score.landingTicks>0&&cfg.on("music")&&cfg.on("autoplay"))&&s.getLocation().getNamespace().equals("minecraft")){ev.setSound(null);return;}
         String id=s.getLocation().toString();
         if(id.equals("minecraft:entity.generic.explode")){
             var at=new Vec3(s.getX(),s.getY(),s.getZ());var shooter=scene.shooter(at);
-            if(shooter!=null&&scene.blast(shooter,at))ev.setSound(null);
+            if(shooter==null)return;
+            if(scene.blast(shooter,at)){ev.setSound(null);return;}
+            float slot=Swaps.level(cfg,shooter,"blast");
+            if(slot!=1){
+                ev.setSound(null);s.resolve(Minecraft.getInstance().getSoundManager());
+                mixer.start(null,id,s.getSource(),null,at,false,false,60,Math.min(1,s.getVolume()),s.getPitch(),0,DragonVoice.Tone.PLAIN,Math.max(1,s.getVolume()),true,slot);
+                heard.tag(shooter,"blast");
+            }
             return;
         }
         // Some dragons speak with vanilla sounds. Those are claimed only when a dragon made them.
@@ -160,6 +226,8 @@ public final class DragonClient {
             if(swap.silent())return;
             c=swap.clip();
         }
+        float own=slot==null?1:Swaps.level(cfg,species,slot.key());
+        if(own<=0){ev.setSound(null);return;}
         String channel=flap?"wingbeats":"voices";
         if(nearest!=null&&c==null&&swap==null){
             if(flap)c=scene.asset(nearest,"flight.wingbeat");
@@ -177,8 +245,8 @@ public final class DragonClient {
         var client=Minecraft.getInstance();
         boolean blocked=(nearest!=null||roar) && !flap && !s.isRelative() && cfg.on("environmental_wind")
                 && client.player!=null && client.player.distanceToSqr(pos)<=30*30 && SpatialAudio.blocked(client.player,pos);
-        if(flap&&nearest!=null&&c==null&&swap==null){scene.rememberFlap(nearest,s);return;}
-        boolean changed=c!=null||swap!=null||blocked||tint!=1||tone!=DragonVoice.Tone.PLAIN;
+        if(flap&&nearest!=null&&c==null&&swap==null&&own==1){scene.rememberFlap(nearest,s);return;}
+        boolean changed=c!=null||swap!=null||own!=1||blocked||tint!=1||tone!=DragonVoice.Tone.PLAIN;
         if(!changed && !roar)return;
         s.resolve(client.getSoundManager());
         if(c==null && s.getSound()==net.minecraft.client.sounds.SoundManager.EMPTY_SOUND)return;
@@ -191,10 +259,11 @@ public final class DragonClient {
         // Loud calls carry further. Following calls stay on the dragon, except the last one, which outlives it.
         var follow=body!=null&&!flap&&!uses(slot,"death")?body:null;
         // A chosen sound plays as it was recorded. The original's own pitch and level only suit the original.
-        float pitch=swap!=null?1:s.getPitch(),level=swap!=null?Math.max(.7f,Math.min(1,s.getVolume())):Math.min(1,s.getVolume());
+        float pitch=swap!=null?scene.vary():s.getPitch(),level=swap!=null?Math.max(.7f,Math.min(1,s.getVolume())):Math.min(1,s.getVolume());
         var voice=mixer.start(c,swap!=null?swap.event():id,s.getSource(),follow,pos,s.isRelative(),false,swap!=null?86:60,
                 Clamp.value(level*gain*(blocked?.42f:1),0f,1f),pitch*tint*(blocked?.81f:1),0,
-                tone,Math.max(1,s.getVolume()),swap==null&&c==null);
+                tone,Math.max(1,s.getVolume()),swap==null&&c==null,own);
+        if(voice!=null&&species!=null)heard.tag(species,slot==null?null:slot.key());
         if(charging&&swap!=null)nearest.chargeVoice=voice;
         if(voice!=null){if(flap&&nearest!=null)scene.rememberFlap(nearest,voice);ev.setSound(null);}
     }
@@ -230,8 +299,10 @@ public final class DragonClient {
         }
     }
     private void playImpact(IncomingImpact hit){
-        var p=hit.species;
-        if(scene.blast(p,hit.position))return;
+        // The shot itself knows which dragon fired it, the impact only knows the species.
+        var shooter=scene.shooter(hit.position);
+        var p=shooter!=null&&shooter.folder().equals(hit.species.folder())?shooter:hit.species;
+        if(scene.blast(p,hit.position)&&!(Dragon.plasma(hit.attack)&&cfg.on("keep_plasma_layer")))return;
         boolean plasma=Dragon.plasma(hit.attack);
         double clarity=plasma?AudioEffects.impactClarity(hit.distance):1;
         for(String stage:List.of("impact","dissipation")){
@@ -249,7 +320,8 @@ public final class DragonClient {
                     volume *= (float)(crack?clarity:.46+.54*clarity);
                     pitch=(float)(.80+.20*clarity);
                 }
-                mixer.start(c,fallback,SoundSource.NEUTRAL,null,hit.position,false,false,88,volume,pitch,0);
+                mixer.start(c,fallback,SoundSource.NEUTRAL,null,hit.position,false,false,88,volume,pitch,0,DragonVoice.Tone.PLAIN,1,false,Swaps.level(cfg,p,"blast"));
+                heard.tag(p,"blast");
         }
         if(hit.distance<=24)score.duckFor(26);
     }

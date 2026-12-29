@@ -12,6 +12,7 @@ const ffmpeg = process.env.DCA_FFMPEG || 'ffmpeg';
 const dragons = {
   deadly_nadder:       { length: 5.2, tail: 0.94, body: [135, 760], detail: [640, 2800], shape: 'quills' },
   night_fury:          { length: 6.1, tail: 1.12, body: [56, 440], detail: [230, 1250], shape: 'slipstream' },
+  light_fury:          { length: 5.6, tail: 0.98, body: [120, 720], detail: [900, 3600], shape: 'veil' },
   monstrous_nightmare: { length: 6.8, tail: 1.52, body: [55, 460], detail: [320, 1660], shape: 'fray' },
   gronckle:            { length: 5.7, tail: 1.30, body: [43, 320], detail: [95, 690], shape: 'buffet' },
   hideous_zippleback:  { length: 6.6, tail: 1.46, body: [78, 530], detail: [350, 1440], shape: 'twinned' },
@@ -77,6 +78,10 @@ function render(species, phase) {
       case 'slipstream':
         stroke(0, .98, .78, d.detail, .32, .62);
         stroke(.38, .68, 1.12, d.body, .45, .32);
+        break;
+      case 'veil':
+        stroke(0, .90, .84, d.detail, 1.5, .55);
+        stroke(.30, .74, .80, d.body, .60, .40);
         break;
       case 'fray':
         stroke(0, .95, .96, d.body);

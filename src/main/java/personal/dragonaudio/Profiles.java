@@ -6,7 +6,13 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 final class Profiles {
-    record Species(String folder, String attack, Map<String,String> sounds) {}
+    /** self is set when this stands for one particular dragon instead of its whole species. */
+    record Species(String folder, String attack, Map<String,String> sounds, String self) {
+        Species(String folder, String attack, Map<String,String> sounds) { this(folder, attack, sounds, null); }
+        Species only(String id) { return new Species(folder, attack, sounds, id); }
+        /** The first half of a settings key: this dragon's id, or the species. */
+        String owner() { return self == null ? folder : self; }
+    }
     static final Map<String,Species> BY_ID = load();
     private static Map<String,Species> load() {
         try (var in = Profiles.class.getResourceAsStream("/profiles.json");

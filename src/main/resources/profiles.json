@@ -18,7 +18,9 @@
       "dive_start": "bookofdragons:nightfury_dive_start",
       "dive_loop": "dragon_cinematic_audio:dive/night_fury_loop",
       "dive_end": "dragon_cinematic_audio:dive/night_fury_pullout",
-      "wary_flee": "bookofdragons:nightfury_roar"
+      "wary_flee": "bookofdragons:nightfury_roar",
+      "dive_whistle": "bookofdragons:nightfury_dive_loop",
+      "dive_whistle_end": "bookofdragons:nightfury_dive_end"
     }
   },
   "lightfury": {
@@ -40,7 +42,9 @@
       "blast": "minecraft:entity.dragon_fireball.explode",
       "dive_start": "bookofdragons:lightfury_dive_start",
       "dive_loop": "dragon_cinematic_audio:dive/light_fury_loop",
-      "dive_end": "dragon_cinematic_audio:dive/light_fury_pullout"
+      "dive_end": "dragon_cinematic_audio:dive/light_fury_pullout",
+      "dive_whistle": "bookofdragons:lightfury_dive_loop",
+      "dive_whistle_end": "bookofdragons:lightfury_dive_end"
     }
   },
   "deadlynadder": {

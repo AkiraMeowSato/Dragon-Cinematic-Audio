@@ -11,7 +11,8 @@ import java.util.stream.Stream;
 import com.google.gson.reflect.TypeToken;
 
 final class Library {
-    record Clip(String source,String cue,String title,String album,Path pcm,int channels,long frames,int weight) {
+    record Clip(String source,String cue,String title,String album,Path pcm,int channels,long frames,int weight,float gain) {
+        Clip(String source,String cue,String title,String album,Path pcm,int channels,long frames,int weight){this(source,cue,title,album,pcm,channels,frames,weight,1);}
         double seconds(){return frames/44100.0;}
         boolean music(){return cue.startsWith("music.");}
     }
@@ -53,6 +54,11 @@ final class Library {
     static final Map<String,String> TITLES=Map.of("for the dancing and the dreaming","emotional_reunion","stoick finds beauty","emotional_reunion","test drive","first_flight","romantic flight","flight","forbidden friendship","bonding","where no one goes","fast_flight","flying with mother","high_altitude","dragon racing","fast_flight","valka s dragon sanctuary","sanctuary");
     final Path root,assets,cache,config;
     Library(Path root){this.root=root;assets=root.resolve("assets");cache=root.resolve("cache");config=root.resolve("config");}
+    Path packs(){
+        Path folder=root.resolve("packs");
+        try{Files.createDirectories(folder);}catch(IOException unavailable){}
+        return folder;
+    }
     void layout() throws IOException {
         for(Path p:List.of(assets,cache,config,root.resolve("tools")))Files.createDirectories(p);
         for(String k:CONTEXTS)Files.createDirectories(assets.resolve("music").resolve(k));
@@ -228,7 +234,7 @@ final class Library {
                         long frames=Files.size(pcm)/(2L*channels);
                         if(automatic&&cue.equals("unassigned")&&frames>=SONG_SECONDS*44100)cue=mood(title);
                         if(!seen.add(id+"@"+cue))continue;
-                        var c=new Clip(variant.getKey(),cue,title,blank(e.album,blank(meta[1],"")),pcm,channels,frames,Math.clamp(e.weight,1,100));
+                        var c=new Clip(variant.getKey(),cue,title,blank(e.album,blank(meta[1],"")),pcm,channels,frames,Math.clamp(e.weight,1,100),e.normalize?1:gain(pcm,tags,meta,channels,frames));
                         clips.add(c);cues.computeIfAbsent(cue,k->new ArrayList<>()).add(c);
                     }catch(DecoderUnavailable ex){needsDecoder.add(rel);}
                     catch(Exception ex){issues.add(variant.getKey()+" — "+ex.getMessage());}
@@ -259,6 +265,30 @@ final class Library {
         }catch(IOException ignored){}
     }
     private static String blank(String value,String fallback){return value==null||value.isBlank()?fallback:value;}
+    /** Converted sounds shorter than this are matched in loudness. Songs have the music slider. */
+    private static final int MATCHED_SECONDS=60;
+    /** Reads the stored gain, or measures it once and stores it with the tags. */
+    private static float gain(Path pcm,Path tags,String[] meta,int channels,long frames)throws IOException{
+        if(frames>MATCHED_SECONDS*44100L)return 1;
+        if(meta.length>2)try{return Math.clamp(Float.parseFloat(meta[2]),.15f,4f);}catch(NumberFormatException measureAgain){}
+        var bytes=java.nio.ByteBuffer.wrap(Files.readAllBytes(pcm)).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        float gain=loudness(bytes.asShortBuffer(),channels);
+        Settings.atomic(tags,Settings.JSON.toJson(new String[]{meta[0],meta[1],Float.toString(gain)}));
+        return gain;
+    }
+    /** The gain that brings the audible part of a sound to the level of the built-in dragon calls. */
+    static float loudness(java.nio.ShortBuffer pcm,int channels){
+        int block=2205*channels,count=pcm.limit()/block+1;double[] energy=new double[count];double loudest=0;
+        for(int b=0;b<count;b++){
+            int from=b*block,to=Math.min(pcm.limit(),from+block);if(to-from<Math.min(block,pcm.limit())/2)continue;
+            double sum=0;for(int i=from;i<to;i++){double v=pcm.get(i)/32768.0;sum+=v*v;}
+            energy[b]=sum/(to-from);loudest=Math.max(loudest,energy[b]);
+        }
+        if(loudest<1e-7)return 1;
+        // Pauses and long fades do not make a sound quieter.
+        double sum=0;int used=0;for(double e:energy)if(e>loudest/20){sum+=e;used++;}
+        return (float)Math.clamp(.15/Math.sqrt(sum/used),.15,4);
+    }
     private static String[] metadata(Path path){
         try{
             String[] data=Settings.JSON.fromJson(Files.readString(path),String[].class);
