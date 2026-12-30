@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.8.1
+
+### Fixed
+- The fury dive whistle starts much sooner. It used to need a long drop of about 55 blocks and stayed silent in dives that were not steep, or with a slower dragon. It now compares the dive with how fast that dragon flies level, and still never plays in level flight.
+
 ## 1.8.0
 
 ### New

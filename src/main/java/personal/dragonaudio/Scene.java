@@ -186,7 +186,7 @@ final class Scene {
         if(d.isControlledByLocalInstance()&&delta.lengthSqr()<=81&&velocity.lengthSqr()>.001
             && velocity.distanceToSqr(delta)<.36)delta=delta.lerp(velocity,.35);
         previous=pos;boolean flying=Dragon.flying(d);double turn=Math.abs(net.minecraft.util.Mth.wrapDegrees(d.getYRot()-yaw));yaw=d.getYRot();
-        double precedingDive=motion.intensity;
+        double precedingDive=motion.intensity;motion.cruise=Dragon.cruise(d);
         var edge=motion.sample(flying,Dragon.pose(d,PoseFlag.GLIDING),Dragon.hovering(d),Dragon.climbing(d),d.getXRot(),delta.x,delta.y,delta.z);
         if(edge.takeoff())maneuver(a,"takeoff");if(edge.land()){
             maneuver(a,"landing");
@@ -230,7 +230,7 @@ final class Scene {
         if(!m.diving||m.intensity<=0)return;
         dive(a,"flight.whistle","dive_loop","flight.whistle","whistle",m.intensity*app.cfg.get("dive")*.86,.94+.14*m.intensity,riding);
         if(!scream)return;
-        double pace=Math.clamp((m.speed-Motion.FAST)/(Motion.TOP-Motion.FAST),0,1);
+        double pace=Math.clamp((m.pace()-Motion.FAST)/(Motion.TOP-Motion.FAST),0,1);
         dive(a,"flight.signature","dive_whistle",null,"whistle_volume",.55+.35*pace,.94+.16*pace,riding);
     }
     private boolean whistles(Actor a){
@@ -556,7 +556,7 @@ final class Scene {
         else{
             Vec3 delta=position.subtract(last);
             Motion dive=a.nearbyDive;
-            double prior=dive.intensity;
+            double prior=dive.intensity;dive.cruise=Dragon.cruise(dragon);
             var edge=dive.sample(true,Dragon.pose(dragon,PoseFlag.GLIDING),false,false,dragon.getXRot(),delta.x,delta.y,delta.z);
             diveSounds(a,dive,false);
             if(edge.pullout())pullout(a,prior,false);

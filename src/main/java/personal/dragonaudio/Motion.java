@@ -1,13 +1,17 @@
 package personal.dragonaudio;
 
 final class Motion {
-    /** Faster than level flight at full throttle, in blocks per tick: the air starts to whistle. */
-    static final double FAST=1.5;
-    /** Close to the fastest dive, where the whistle does not wait. */
-    static final double TOP=2.0;
+    /** A usual top speed in level flight, in blocks per tick. */
+    static final double CRUISE=1.21;
+    /** Faster than this dragon flies level, as a share of that speed: the air starts to whistle. */
+    static final double FAST=1.08;
+    /** A hard dive, where the whistle does not wait. */
+    static final double TOP=1.3;
     static final int WHISTLE_AFTER=40;
     boolean ready, airborne, diving, whistling;
     int diveTicks;
+    /** What this dragon reaches in level flight. Dragons are not equally fast. */
+    double cruise=CRUISE;
     double speed, vertical, intensity;
     int falling, leveling;
     String state="Grounded";
@@ -34,7 +38,7 @@ final class Motion {
         if(!flying || leveling>=3) diving=false;
         else if(falling>16 && speed>=.39) diving=true;
         diveTicks=diving?priorDive?diveTicks+1:falling:0;
-        whistling=diving && (whistling ? speed>=FAST*.9 : speed>=TOP || speed>=FAST && diveTicks>=WHISTLE_AFTER);
+        whistling=diving && (whistling ? pace()>=FAST*.95 : pace()>=TOP || pace()>=FAST && diveTicks>=WHISTLE_AFTER);
         double target=diving?Math.clamp(.22+(descent-.30)*.43+(speed-.40)*.12,0.20,1):0;
         intensity+=(target-intensity)*(diving?.13:.072);
         state=!flying?"Grounded":diving?(intensity>.74?"Extreme dive":"Diving"):hover?"Hovering":climbing?"Climbing":glide?"Gliding":speed>1.15?"Fast flight":"Flying";
@@ -42,5 +46,7 @@ final class Motion {
         return new Change(!initial&&!priorAir&&flying,!initial&&priorAir&&!flying,!priorDive&&diving,priorDive&&!diving&&flying,
             !initial&&speed-priorSpeed>.12,!initial&&priorSpeed-speed>.12);
     }
+    /** Speed as a share of level flight. */
+    double pace(){return speed/cruise;}
     void reset(){ready=false;airborne=false;diving=whistling=false;diveTicks=0;speed=vertical=intensity=0;falling=leveling=0;state="Grounded";}
 }

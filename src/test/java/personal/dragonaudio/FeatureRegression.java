@@ -153,13 +153,16 @@ public class FeatureRegression {
         for (int i = 0; i < 90; i++) { slow.sample(true, false, false, false, 40, 0, -.7, .7); early |= slow.whistling; }
         check(slow.diving && !early, "a slow dive never whistles");
         var fast = new Motion(); int from = -1;
-        for (int i = 0; i < 90; i++) { double v = Math.min(1.6, .4 + i * .05); fast.sample(true, false, false, false, 60, 0, -v * .9, v * .44); if (fast.whistling && from < 0) from = i; }
+        for (int i = 0; i < 90; i++) { double v = Math.min(1.45, .4 + i * .05); fast.sample(true, false, false, false, 60, 0, -v * .9, v * .44); if (fast.whistling && from < 0) from = i; }
         check(from >= 38 && from <= 50, "a fast dive whistles after about two seconds: " + from);
         var top = new Motion(); from = -1;
         for (int i = 0; i < 90; i++) { double v = Math.min(3, .5 + i * .2); top.sample(true, false, false, false, 80, 0, -v, 0); if (top.whistling && from < 0) from = i; }
         check(from > 0 && from < 30, "at top speed it does not wait: " + from);
         for (int i = 0; i < 12; i++) top.sample(true, false, false, false, -10, 0, .1, 1);
         check(!top.whistling, "pulling out ends it");
+        var small = new Motion(); small.cruise = .9; from = -1;
+        for (int i = 0; i < 90; i++) { double v = Math.min(1.25, .4 + i * .05); small.sample(true, false, false, false, 70, 0, -v, 0); if (small.whistling && from < 0) from = i; }
+        check(from > 0 && from < 40, "a slower dragon whistles at its own top dive speed: " + from);
     }
     static void heard() {
         var log = new Heard(); var fury = Profiles.BY_ID.get("nightfury");

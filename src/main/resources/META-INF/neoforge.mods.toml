@@ -3,7 +3,7 @@ loaderVersion="[4,5)"
 license="MIT"
 [[mods]]
 modId="dragon_cinematic_audio"
-version="1.8.0"
+version="1.8.1"
 displayName="Dragon Cinematic Audio"
 authors="Akira"
 logoFile="dragon-audio-icon.png"

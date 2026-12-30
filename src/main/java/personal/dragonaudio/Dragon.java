@@ -39,6 +39,11 @@ final class Dragon {
         return poses != null && poses.has(flag);
     }
     static boolean flying(FaunaCreature dragon) { var motor = Motor.of(dragon); return motor != null && motor.flying(); }
+    /** Top speed in level flight, in blocks per tick. It differs from dragon to dragon. */
+    static double cruise(FaunaCreature dragon) {
+        var speed = dragon.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.FLYING_SPEED);
+        return speed == null || !(speed.getValue() > .3) ? Motion.CRUISE : speed.getValue();
+    }
     static boolean hovering(FaunaCreature dragon) { return Motor.of(dragon) != null && FlightTells.hovering(dragon); }
     static boolean climbing(FaunaCreature dragon) { return Motor.of(dragon) != null && FlightTells.climbing(dragon); }
     static boolean pushing(FaunaCreature dragon) { var motor = Motor.of(dragon); return motor != null && (motor.accelerating() || motor.boosting()); }
